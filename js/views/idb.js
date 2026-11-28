@@ -1,0 +1,5 @@
+// Tiny IndexedDB blob store for imported documents and photos.
+const open = () => new Promise((res, rej) => { const r = indexedDB.open('efb', 1); r.onupgradeneeded = () => r.result.createObjectStore('blobs'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+export async function idbPut(key, blob) { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('blobs', 'readwrite'); t.objectStore('blobs').put(blob, key); t.oncomplete = () => res(key); t.onerror = () => rej(t.error); }); }
+export async function idbGet(key) { try { const db = await open(); return await new Promise((res, rej) => { const r = db.transaction('blobs').objectStore('blobs').get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); } catch { return null; } }
+export async function idbDel(key) { const db = await open(); return new Promise(res => { const t = db.transaction('blobs', 'readwrite'); t.objectStore('blobs').delete(key); t.oncomplete = res; }); }

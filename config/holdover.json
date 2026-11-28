@@ -1,0 +1,13 @@
+{
+  "note": "SAMPLE STRUCTURE ONLY — these example values are NOT official. Replace with the tables from your own approved source (e.g. FAA/EASA holdover guidelines) before use. Simulation only.",
+  "fluids": [
+    { "name": "Type I (example)", "rows": [
+      { "cond": "Frost", "min": -100, "max": 100, "time": "SAMPLE 45" },
+      { "cond": "Freezing fog", "min": -100, "max": 100, "time": "SAMPLE 11-17" },
+      { "cond": "Light snow", "min": -100, "max": 100, "time": "SAMPLE 6-12" } ] },
+    { "name": "Type IV (example)", "rows": [
+      { "cond": "Frost", "min": -100, "max": 100, "time": "SAMPLE 360" },
+      { "cond": "Freezing fog", "min": -100, "max": 100, "time": "SAMPLE 35-65" },
+      { "cond": "Light snow", "min": -100, "max": 100, "time": "SAMPLE 25-50" } ] }
+  ]
+}

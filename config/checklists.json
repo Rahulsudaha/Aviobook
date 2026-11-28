@@ -1,0 +1,24 @@
+{
+  "title": "NORMALS",
+  "note": "PLACEHOLDER CONTENT for simulation. Replace the lists below with your own virtual-airline checklists. Each item is [challenge, response].",
+  "lists": [
+    { "id": "cockpit-prep", "name": "COCKPIT PREPARATION", "items": [
+      ["Gear pins and covers", "Removed"], ["Fuel quantity", "Checked"], ["Seat belts and signs", "On / Auto"], ["ADIRS", "NAV"], ["Baro ref", "Set"] ] },
+    { "id": "before-start", "name": "BEFORE START", "items": [
+      ["Cockpit preparation", "Completed"], ["Signs", "On / Auto"], ["Fuel quantity", "Checked"], ["Takeoff data", "Set"], ["Beacon", "On"], ["Parking brake", "As required"] ] },
+    { "id": "after-start", "name": "AFTER START", "items": [
+      ["Anti ice", "As required"], ["ECAM status", "Checked"], ["Pitch trim", "Set"], ["Rudder trim", "Zero"] ] },
+    { "id": "before-takeoff", "name": "BEFORE TAKEOFF", "items": [
+      ["Flight controls", "Checked"], ["Flaps", "Set"], ["T.O config", "Normal"], ["Takeoff briefing", "Confirmed"], ["Transponder", "On / TA-RA"] ] },
+    { "id": "after-takeoff", "name": "AFTER TAKEOFF / CLIMB", "items": [
+      ["Landing gear", "Up"], ["Flaps", "Retracted"], ["Packs", "On"], ["Altimeters", "Standard"] ] },
+    { "id": "approach", "name": "APPROACH", "items": [
+      ["Briefing", "Confirmed"], ["Altimeters", "Set"], ["Seat belts and signs", "On"], ["Minimum", "Set"], ["Autobrake", "As required"] ] },
+    { "id": "landing", "name": "LANDING", "items": [
+      ["Landing gear", "Down"], ["Spoilers", "Armed"], ["Flaps", "Set"], ["ECAM memo", "Landing — no blue"] ] },
+    { "id": "after-landing", "name": "AFTER LANDING", "items": [
+      ["Flaps", "Retracted"], ["Spoilers", "Disarmed"], ["APU", "Start"], ["Radar / PWS", "Off"] ] },
+    { "id": "parking", "name": "PARKING", "items": [
+      ["APU / ground power", "On"], ["Engine masters", "Off"], ["Beacon", "Off"], ["Parking brake", "As required"], ["Fuel pumps", "Off"] ] }
+  ]
+}

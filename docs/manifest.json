@@ -1,0 +1,6 @@
+{
+  "_help": "Drop PDFs/images next to this file and list them below. 'icao' links a document to flights touching that airport (shows in Briefing > Flightbox). Omit 'icao' for general library documents. 'category' groups them in Library.",
+  "docs": [
+    { "title": "OFP IGO6922 VOCI-VOBL 20NOV26", "file": "IGO6922_VOCI-VOBL_20NOV26_INDIGO_BRIEF.pdf", "url": "docs/IGO6922_VOCI-VOBL_20NOV26_INDIGO_BRIEF.pdf", "category": "OFP", "scope": "flight", "flight": "6E6922" }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+    "messages":  [
+                     {
+                         "id":  "m1",
+                         "title":  "Welcome to 6E Virtual EFB",
+                         "date":  "22 NOV 2026 - 10:00",
+                         "body":  "This is the Flightbox. Company notices appear here. Edit config/flightbox.json to publish new messages."
+                     },
+                     {
+                         "id":  "m3",
+                         "title":  "Always use the latest SimBrief OFP",
+                         "date":  "18 NOV 2026 - 16:12",
+                         "body":  "Generate your OFP on SimBrief, then tap the refresh button in the top bar to pull it into the EFB."
+                     }
+                 ]
+}

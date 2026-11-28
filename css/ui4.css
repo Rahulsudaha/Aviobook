@@ -1,0 +1,164 @@
+/* ===== v4: curved UI, larger type, lighter weights, new keyboard, bottom module bar, screenshot-fit ===== */
+:root{--r:10px;--r2:7px}
+body{font-weight:400}
+b,strong{font-weight:600}
+
+/* ---- scale: ui2/ui3 pages were designed small; bring them up to Aviobook proportions on iPad Air ---- */
+.page:not(.zl),.nts,.cl-l,.dv .vw{zoom:1.14}
+.ap-wrap{zoom:1.32}
+.page.zl{zoom:.94}
+.subnav button{font-size:12.5px;font-weight:600;padding:16px 8px 13px}
+.topbar .fi{font-size:14px}.topbar .clock{font-size:18px}.topbar .fi svg{width:17px;height:17px}
+.lbl{font-weight:600}
+
+/* ---- curves instead of flat blocks ---- */
+.card,.fl2,.wxc,.nc,.bmc,.acc2,.acc,.apc,.sa,.sched2,.sched,.msg2,.info-box,.atcg,.calc,.opt,.nvx,.nt-tile,.chart-grid .c,.docs .d,.folders .f,.cl-i,.cl-l .it,.list .it,.notam,.msg,.pre,.att2 .a,.rwd,.turn2,.prev-flight,.fcard,.info-row,.green-b,.banner,.warn-b,.cau-b,.morepop,.modal,.menu,.paper2,.sigdlg,.gl .pnl,.gl .lvlp,.gl .lvs,.dv,.kp{border-radius:var(--r);overflow:hidden}
+.fl2 .t{border-radius:var(--r) var(--r) 0 0}
+.msg2 .h{border-radius:var(--r) var(--r) 0 0}.msg2 .bd2{border-radius:0 0 var(--r) var(--r)}
+.acc2 .h{border-radius:var(--r)}.acc2 .bd{border-radius:0 0 var(--r) var(--r)}
+.sa .h{border-radius:var(--r) var(--r) 0 0}.sa .b{border-radius:0 0 var(--r) var(--r)}
+.tbl td:first-child,.tbl th:first-child{border-radius:var(--r2) 0 0 var(--r2)}.tbl td:last-child,.tbl th:last-child{border-radius:0 var(--r2) var(--r2) 0}
+.btn,.seg,.cdm,.chip,.rfb,.fl2 .t .sq2,.cl-b button,.kbk,.btn.o,.pill,.tag{border-radius:var(--r2)}
+.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.fl2 .t .sq2:first-child{border-radius:0}.fl2 .t .acts2{border-radius:0 var(--r) 0 0;overflow:hidden}
+.cell,.jl .v input,.jl-row input.t,.fld input,.fld textarea,.fld select,.login input,.search2 .in,.nt-search,.lib-s,.search .in,.search2 input{border-radius:var(--r2) var(--r2) 0 0}
+.fld textarea,.photos .drop,.photos .drop .z,.attach-grid .z{border-radius:var(--r)}
+.photos .ph .t{border-radius:var(--r) var(--r) 0 0}.photos .drop{border-radius:0 0 var(--r) var(--r)}
+.paper2{border-radius:var(--r)}
+.av{border-radius:50%}
+.ap-list2 .apc,.apc{border-radius:var(--r)}
+.tabbar{border-top-left-radius:16px;border-top-right-radius:16px}
+.setpg .hd{border-radius:0}
+.mback .modal{border-radius:14px}
+/* soften hard separators */
+.banner.info{border-width:1.5px;border-radius:var(--r)}
+.hdr-row,.turn2{border-radius:var(--r2)}
+
+/* ---- text: regular weight, sans for weather/NOTAM text (the real app only uses bold Courier for the OFP) ---- */
+.wxc .tx,.nc .tx,.bmc .tx,.sa .b,.acc2 .bd{font-family:inherit;font-weight:400}
+.wxc .tx{font-size:13.5px;line-height:1.6}.nc .tx{font-size:13px;line-height:1.6}.bmc .tx{font-size:12.5px;line-height:1.6}
+.apl,.apc b,.fl2 .t b,.fl2 .b .ap,.nt-tile b,.ap-hd h2,.acc2 .h,.sa .h,.cl-t,.lib-h{font-weight:600}
+.apl{font-size:15px}
+.tbl td:first-child{font-weight:600}.tbl td.mx{font-weight:600}.tbl td.pu{font-weight:500}
+.lbl,.nc .l,.wxc .k,.atcg .l,.crew .rl,.info-row span{font-weight:600}
+.tag,.pill{font-weight:600}
+.side button,.tabbar .tb,.btn,.chip,.cdm{font-weight:600}
+.mono{font-weight:700} /* OFP remarks stay bold Courier like the real app */
+
+/* ---- bottom module bar ---- */
+:root{--tab-h:76px}
+.tabbar{background:#0a2a42;padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:2px;align-items:stretch;height:auto;min-height:var(--tab-h);box-shadow:0 -6px 20px #0006}
+.tabbar .tb{border-radius:12px;gap:5px;font-size:10.5px;font-weight:600;letter-spacing:.3px;color:#c9deea;flex:1;min-height:58px;padding-top:2px}
+.tabbar .tb svg{width:32px;height:32px;stroke-width:1.35;color:#e3eff6}
+.tabbar .tb.on{background:linear-gradient(180deg,#1d6a9c,#164f77);color:#fff;box-shadow:inset 0 2px 0 #7fd6ff}
+.tabbar .tb.on svg{color:#fff}
+.tabbar .tb.rkt,.tabbar .tb.more{flex:0 0 64px}
+.tabbar .tb .circ{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a9ac8,#256f9d)}
+.tabbar .tb .circ svg{width:26px;height:26px}
+.tabbar .tb .bd{top:2px;left:calc(50% + 6px);box-shadow:0 0 0 2px #0a2a42}
+.tabbar .sep{width:1.5px;margin:10px 4px;background:#2c5b78;border-radius:2px}
+.morepop{border-radius:14px;background:#0f3a57;border:1px solid #2c5b78;padding:6px}.morepop button{border-radius:9px;font-size:13px}.morepop button:active{background:#1f5a80}
+
+/* ---- screenshot boxes: image always fits fully inside the frame ---- */
+.photos .drop{height:300px;padding:12px}
+.photos .drop .z{position:relative;overflow:hidden;padding:0;width:100%;height:100%;display:block;text-align:center;line-height:276px}
+.photos .drop .z img,.attach-grid .z img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0d3049;line-height:0}
+.attach-grid .z{position:relative;overflow:hidden}
+.attach-grid .z img{object-fit:cover}
+.photos .drop .del{z-index:3;border-radius:var(--r2)}
+
+/* ---- keyboard ---- */
+#kb-root .kb{position:fixed;left:0;right:0;bottom:0;z-index:500;background:#0b2e47;padding:10px 12px calc(14px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;box-shadow:0 -10px 34px #000a}
+.kbt{display:flex;align-items:center;gap:14px;padding:2px 4px 12px}
+.kbt button{background:none;border:0;color:#9fbdcf;width:44px;height:40px;display:grid;place-items:center;border-radius:10px}.kbt button svg{width:26px;height:26px;stroke-width:1.5}
+.kbt .kbdone{margin-left:auto;width:auto;padding:0 12px;color:#fff;font-size:20px;font-weight:600}
+.kbsel{background:#2a6a8e;color:#fff;border:0;border-radius:10px;padding:9px 14px;font:600 15px inherit;font-family:inherit}
+.kbtg{display:flex;background:#0f3c5a;border-radius:11px;padding:3px;gap:3px;margin:0 auto 0 8px}
+.kbtg button{width:auto;height:36px;padding:0 20px;font-size:15px;font-weight:600;color:#c9deea;border-radius:9px}.kbtg button.on{background:#2f7aa6;color:#fff}
+.kbq{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}.kbq>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.kbq button{background:#123f5d;border:1.5px solid #3a84ae;color:#e6f2f9;border-radius:9px;min-width:56px;padding:11px 14px;font-size:17px;font-weight:600}
+.kbq button:active{background:#2a6a8e}
+.kbm{display:flex;gap:14px;align-items:flex-start}
+.kbl{flex:3.35}.kbn{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start}
+.kbr{display:flex;gap:8px;margin-bottom:8px}.kbr.ind{padding-left:5%}
+.kbk{flex:1;min-width:0;height:62px;border:0;border-radius:10px;background:#2b6f96;color:#fff;font-size:27px;font-weight:400;font-family:inherit;box-shadow:0 2px 0 #0a2a40}
+.kbk:active{background:#4a9ac8;transform:translateY(1px);box-shadow:none}
+.kbk.fn{background:#143a55;font-size:19px;font-weight:500}.kbk.fn svg{width:26px;height:26px;stroke-width:1.5}.kbk.w2{flex:1.45}.kbk.w15{flex:1.7}.kbk.sp{flex:6;background:#2b6f96}
+.kbn .kbk.z{grid-column:span 2}
+@media (max-width:900px){.kbk{height:56px;font-size:24px}.kbq button{padding:9px 11px;font-size:15px}.kbt .kbtg button{padding:0 12px;font-size:13px}}
+
+/* ---- top bar like the IRL app: smaller, starts further right ---- */
+.topbar .fi{font-size:12px;margin-left:clamp(10px,6.5vw,76px);line-height:1.55}
+.topbar .fi svg{width:14px;height:14px}.topbar .fi .l1,.topbar .fi .l2{gap:14px}
+.topbar .fi .l1>span,.topbar .fi .l2>span{font-weight:600;gap:5px}
+.topbar .clock{font-size:17px;font-weight:600}
+/* ---- notes: the panel must fill the row ---- */
+.nts{flex:1;min-width:0;width:100%}
+/* buttons: never take the orange text colour of the weather .o class */
+.btn.o,.btn.o *{color:#fff}
+/* ---- OFP accepted banner (IRL) ---- */
+.green-b{background:#5fbd72;color:#10293a;font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:12px;padding:9px 14px;margin-bottom:10px;border-radius:7px;letter-spacing:.2px}
+.green-b .ck{width:22px;height:22px;border-radius:50%;background:#12384f;color:#fff;display:grid;place-items:center;flex:none}.green-b .ck svg{width:13px;height:13px;stroke-width:3.2}
+.green-b .tx{flex:1;min-width:0}.green-b .id{margin-left:auto;font-size:11.5px;white-space:nowrap}
+/* ---- flights: IRL card ---- */
+.daylbl{font-size:15px;font-weight:600;color:#fff;margin:16px 0 8px}
+.fl2{background:#255a7c;border:2px solid transparent}
+.fl2.sel{border-color:#6ec6f5;border-bottom-width:3px}
+.fl2 .t{background:#2a6182;align-items:stretch;padding:0 0 0 18px;border-radius:8px 8px 0 0;border-bottom:1.5px solid #6aa6c8}
+.fl2 .t .n{padding:12px 0 10px}.fl2 .t .n b{font-size:24px;font-weight:600;letter-spacing:.2px}.fl2 .t .n small{display:block;font-size:11px;color:#a9c7d8;font-weight:600;margin-top:2px}
+.fl2 .t .pill{align-self:center;margin-right:22px;padding:2px 16px;border-radius:14px;font-size:12.5px;font-weight:700;letter-spacing:.3px}
+.fl2 .t .acts2{display:flex;align-items:stretch}.fl2 .t .sq2{width:84px;background:#4a8cb4;border:0;color:#fff;display:grid;place-items:center;border-radius:0 6px 0 0}.fl2 .t .sq2 svg{width:32px;height:32px;stroke-width:1.3}
+.fl2 .b{padding:18px 22px 20px}.fl2 .b .ap{font-size:19px;font-weight:600;width:auto;flex:1}
+.fl2 .b .mid{flex:none;padding:0;justify-content:center}
+.fl2 .t2{font-size:18px;min-width:70px}.fl2 .t2 small{font-size:15px;font-weight:600;margin-top:4px}
+.tline{flex:none;width:130px;margin:0 22px}
+.fl2.c{display:flex;align-items:center;padding:13px 0 13px 18px;border-left:4px solid #2fd065;border-radius:8px;background:#255a7c;border-top:0;border-bottom:0;border-right:0}
+.fl2.c .n{width:34%}.fl2.c .n b{font-size:20px;font-weight:600}.fl2.c .n small{display:block;font-size:10.5px;color:#a9c7d8;font-weight:600;margin-top:2px}
+.fl2.c .cm{flex:1;display:flex;align-items:center;justify-content:center;gap:16px;font-size:17px}.fl2.c .ic{text-align:center;font-size:13px;font-weight:600;line-height:1.35}
+.fl2.c .ln{display:flex;align-items:center;gap:6px;width:70px}.fl2.c .ln i{flex:1;height:1.5px;background:#7fb0cf}.fl2.c .ln svg{width:22px;height:22px;stroke-width:1.5}
+.fl2.c .sq2{width:70px;align-self:stretch;margin:-13px 0;background:#4a8cb4;border:0;color:#fff;display:grid;place-items:center;border-radius:0 8px 8px 0}.fl2.c .sq2 svg{width:30px;height:30px}
+.turn2{background:#3d6178;color:#fff;font-size:13.5px;font-weight:600;padding:14px 18px;margin:10px 0;gap:14px;border-radius:8px}.turn2 svg{width:24px;height:24px}.turn2 span{flex:1}.turn2 b{font-weight:600;margin-left:auto}
+.segs{border:2px solid #4aa3d4;border-radius:9px;padding:0;overflow:hidden}.segs button{padding:9px 14px!important;font-size:13px!important;font-weight:600;min-height:38px!important;border-radius:0!important}
+.hdr-row .btn.o.sq{width:44px;min-height:44px;border:1.5px solid #cfe6f3}.hdr-row .add2{min-height:44px;border:1.5px solid #cfe6f3;padding:0 16px}
+/* flights card: divider under header, timeline with aircraft, ON TIME pill, compact UTC/LT */
+.fl2 .t{border-bottom:1.5px solid #5fa9d0}
+.fl2 .b{padding:16px 18px}
+.fl2 .b .mid{gap:0;flex:1;display:flex;align-items:center;justify-content:center;padding:0 28px}
+.fl2 .t2{font-size:17px;min-width:62px;text-align:center;line-height:1.25}.fl2 .t2 small{display:block;font-size:13px;font-weight:600}
+.tline{flex:1;max-width:340px;display:flex;align-items:center;position:relative;margin:0 14px;padding-bottom:16px}
+.tline i{flex:1;height:1.5px;background:#6aa6c8}.tline span{margin:0 8px;display:grid}.tline span svg{width:26px;height:26px;color:#fff;stroke-width:1.5}
+.tline em{position:absolute;left:0;right:0;bottom:0;text-align:center;font-style:normal;font-size:10.5px;color:#a9c7d8;font-weight:600;letter-spacing:.3px}
+.pill{background:transparent;border-width:2px;font-size:12px;padding:3px 16px;letter-spacing:.4px;font-weight:700}
+.segs{border-width:1.5px;border-radius:8px}.segs button{padding:8px 11px!important;font-size:12.5px!important;min-height:36px!important}
+.add2{min-width:0;gap:8px;line-height:1.1}.add2,.add2 *{color:#fff!important}.add2 svg{color:#fff;width:22px;height:22px}.add2 span{font-size:11.5px;font-weight:600;letter-spacing:.3px}
+/* left sidebar (Briefing / OFP) */
+.side{display:block!important;width:132px;flex:none;background:#0c3047;overflow-y:auto}
+.side button{font-size:12.5px;font-weight:600;padding:20px 8px;color:#a9c7d8;letter-spacing:.3px;border-radius:0}
+.side button.on{color:#fff;background:#103b55;box-shadow:inset 3px 0 0 #6ec6f5}
+.side .bdg{display:inline-grid;place-items:center;background:#f6b21b;color:#111;border-radius:50%;width:19px;height:19px;font-size:11px;margin-left:6px;font-weight:700;vertical-align:middle}
+/* overview schedule (reference layout) */
+.sch3{background:var(--card);border-radius:var(--r);padding:30px 22px 14px;position:relative;margin-top:18px;overflow:visible}
+.sch3 .badge2{position:absolute;top:-15px;left:22px;background:#12405a;z-index:2}
+@media (max-width:900px){.sch3 .cv .mid{font-size:10px;line-height:1.5}.sch3 .cv .mid .rls{font-size:10px;padding:2px 9px}.sch3 .ap b{font-size:30px}.sch3 .cv .top{font-size:23px}.sch3 .cv .pt{font-size:11.5px}}
+.sch3 .ap{display:flex;justify-content:space-between}.sch3 .ap b{font-size:34px;font-weight:600;display:block;line-height:1.05}.sch3 .ap small{font-size:11px;font-weight:600;color:#d3e5f0;text-transform:uppercase;display:block;margin-top:4px}
+.sch3 .ap div:last-child{text-align:right}
+.sch3 .cv{position:relative;height:190px;margin:-4px 0 0}
+.sch3 .cv svg{position:absolute;left:0;top:30px;width:100%;height:84px}
+.sch3 .cv .top{position:absolute;left:50%;top:0;transform:translateX(-50%);text-align:center;font-size:26px;font-weight:600;letter-spacing:.2px}
+.sch3 .cv .mid{position:absolute;left:50%;top:68px;transform:translateX(-50%);text-align:center;font-size:11.5px;line-height:1.55;text-transform:uppercase;white-space:nowrap}
+.sch3 .cv .mid b{font-weight:700}.sch3 .cv .mid div{font-weight:400}
+.sch3 .cv .mid .rls{display:inline-block;border:1.5px solid #cfe6f3;border-radius:14px;padding:2px 12px;font-size:11.5px;font-weight:700;margin-bottom:5px}
+.sch3 .cv .dt{position:absolute;top:90px;width:12px;height:12px;border-radius:50%;background:#4aaee8;transform:translateX(-50%)}
+.sch3 .cv .pt{position:absolute;top:110px;transform:translateX(-50%);text-align:center;font-size:12.5px;line-height:1.5}.sch3 .cv .pt b{display:block;font-size:12px;font-weight:600;letter-spacing:.3px}
+.sch3 .cv .pt .g{color:var(--green)}.sch3 .cv .pt .o{color:var(--orange)}
+.sch3 .st{text-align:center;font-size:10.5px;line-height:1.6;font-weight:500;color:#e3eff6;text-transform:uppercase;margin-top:-30px}.sch3 .st b{font-weight:700}
+/* FDPro route list + share */
+.fdlist{position:absolute;left:12px;top:12px;bottom:70px;width:250px;background:#0d3049e8;border-radius:14px;z-index:600;display:flex;flex-direction:column;overflow:hidden}
+.fdlist .fh{padding:12px 14px 4px;font-size:16px;font-weight:600}.fdlist .fh span{display:block;font-size:11px;color:#a9c7d8;font-weight:500;margin-top:2px}
+.fdlist .fr{padding:4px 14px 10px;font-size:11px;color:#cfe3ef;line-height:1.5;word-break:break-word;border-bottom:1px solid #1d4d6b}
+.fdlist .fp{flex:1;overflow:auto;padding:4px 6px}.fdlist .r{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px}.fdlist .r:active{background:#1d5273}
+.fdlist .r b{font-weight:600;min-width:52px}.fdlist .r span{color:#a9c7d8;font-size:10.5px}.fdlist .r i{margin-left:auto;font-style:normal;background:#ffd23a;color:#241a00;border-radius:8px;padding:1px 7px;font-size:9.5px;font-weight:700}
+.fdshare{position:absolute;right:16px;bottom:18px;z-index:610;min-height:50px;padding:0 22px;font-size:14px}
+.shr{display:grid;gap:8px}.shr button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:#1d5273;border:0;border-radius:12px;padding:13px 16px;color:#fff}.shr button b{font-size:15px;font-weight:600}.shr button small{font-size:11.5px;color:#b7d1e0}.shr button:active{background:#2a6a8e}
+/* old keyboard rules must not leak */
+.kb .main,.kb .keys,.kb .num{display:revert}

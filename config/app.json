@@ -1,0 +1,13 @@
+{
+  "airlineIata": "6E",
+  "title": "6E VIRTUAL",
+  "subtitle": "EFB",
+  "footer": "EFB 1.0.0",
+  "dispatcher": { "name": "6E VIRTUAL DISPATCH", "tel": "" },
+  "links": [
+    { "title": "SimBrief", "url": "https://dispatch.simbrief.com" },
+    { "title": "VATSIM flight plan", "url": "https://my.vatsim.net/pilots/flightplan" },
+    { "title": "6E Virtual website", "url": "" },
+    { "title": "6E Virtual Discord", "url": "" }
+  ]
+}

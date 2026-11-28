@@ -1,0 +1,108 @@
+/* ===== v5: Globe (Aviobook layout) ===== */
+.gx{position:absolute;inset:0;background:#0b2b43;overflow:hidden}
+.gx #gmap{position:absolute;inset:0}
+.gx #gmap .leaflet-tile-pane{filter:none}
+.gx #gmap.sat .leaflet-tile-pane{filter:brightness(.78) saturate(.9)}
+/* data strip across the top of the map */
+.gx .dstrip{position:absolute;left:0;right:56px;top:0;z-index:600;display:flex;background:#0b2b43d9;padding:10px 6px 8px;backdrop-filter:blur(2px)}
+.gx .dstrip.hidden{display:none}
+.gx .dstrip>div{flex:1;text-align:center;min-width:0}
+.gx .dstrip span{display:block;font-size:9.5px;font-weight:600;letter-spacing:.4px;color:#cfe3ef;margin-bottom:3px}
+.gx .dstrip b{display:inline-block;font-size:19px;font-weight:600;color:#fff;white-space:nowrap}
+.gx .dstrip em{display:block;font-style:normal;font-size:12px;color:#e6f2f9;margin-top:-2px}
+/* right tool rail */
+.gx .rail{position:absolute;left:auto;right:0;top:0;bottom:auto;width:56px;background:#0b2b43e6;z-index:610;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 12px;border-radius:0 0 0 14px}
+.gx .rail button{width:42px;height:42px;border-radius:50%;background:none;border:0;color:#dfeaf1;display:grid;place-items:center;padding:0}
+.gx .rail button svg{width:26px;height:26px;stroke-width:1.5}
+.gx .rail button.on{background:#2a7db0;color:#fff}
+.gx .rail .rd.on{background:#4aa3d8}
+.gx .rail .flb{border-radius:10px;width:44px;height:56px;background:#1d5273;color:#fff;font-size:12px;line-height:1.5}.gx .rail .flb b{display:block;font-weight:600}
+.gx .rail .flb.on{background:#2a7db0}
+/* panels sit to the left of the rail */
+.gx .pnl,.gx .lvlp{right:64px;left:auto;top:64px;border-radius:12px;max-height:calc(100% - 190px)}
+.gx .pnl.mpn{width:230px;padding:6px}
+.gx .mi{display:block;width:100%;background:#53c1e8;border:0;color:#fff;font-size:15px;padding:13px 16px;margin-bottom:3px;border-radius:6px;text-align:center;font-weight:500}.gx .mi.on{background:#2a8fc0;box-shadow:inset 0 0 0 2px #fff}
+.gx .lvs{position:absolute;right:64px;top:70px;bottom:130px;width:56px;z-index:620;background:#12405bf2;border-radius:12px;display:flex;flex-direction:column;align-items:center;padding:10px 0}
+.gx .lvs.hidden{display:none}
+.gx .lvs b{font-size:11px;font-weight:600;color:#8ad8ff}.gx .lvs input{writing-mode:vertical-lr;direction:rtl;flex:1;accent-color:#7fd6ff;margin:8px 0}.gx .lvs span{background:#7fd6ff;color:#06324a;font-size:11px;font-weight:700;border-radius:10px;padding:3px 8px}
+/* side panels: waypoint & location overview */
+.gx #side{position:absolute;left:10px;top:84px;z-index:620}
+.sidep{width:300px;max-height:calc(100vh - 360px);overflow:auto;background:#12405bf5;border-radius:12px;padding:10px 12px 14px;box-shadow:0 6px 24px #0009}
+.sidep .sh{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:15px}.sidep .sh b{flex:1;font-weight:600}.sidep .sh button{background:none;border:0;color:#fff;font-size:18px;display:flex;align-items:center;gap:4px}
+.sidep .sh button svg{width:18px;height:18px}
+.sidep .gh2{font-size:9.5px;font-weight:700;letter-spacing:.4px;color:#8ad8ff;margin:14px 0 6px}
+.sidep .act{display:flex;align-items:center;gap:12px;width:100%;background:#1d5a82;border:0;color:#fff;padding:13px 12px;border-radius:8px;margin-bottom:5px;font-size:13px;text-align:left}.sidep .act svg{width:20px;height:20px}
+.sidep .det{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:11px;color:#a9c7d8}.sidep .det b{color:#fff;font-weight:600;display:block}
+.sidep .lrow{display:flex;align-items:center;gap:10px;background:#1d5a82;border-radius:8px;padding:10px 12px;margin-bottom:5px;cursor:pointer}.sidep .lrow i{width:16px;height:16px;background:#4cb050;border-radius:3px;flex:none}.sidep .lrow>div{flex:1;font-size:12px}.sidep .lrow small{display:block;color:#a9c7d8;font-size:9.5px;margin-top:2px}.sidep .lrow svg{width:16px;height:16px}
+/* map furniture */
+.mk-wind{background:#f2f6f8;color:#26323b;font:700 10px/1.25 'Open Sans',sans-serif;padding:2px 5px;border-radius:2px;text-align:center;border:1px solid #9bb0bd}
+.mk-sq{width:20px;height:20px;background:#3a8fe0;color:#fff;font:700 12px/20px sans-serif;text-align:center;border-radius:3px}
+.mk-ac{font-size:28px;color:#fff;text-shadow:0 0 5px #000;line-height:30px;text-align:center}
+.mk-lw{background:#2a0f2e;color:#ff7ae0;border:0;font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px}
+.gscale{position:absolute;left:12px;bottom:112px;z-index:590;font:700 9px sans-serif;color:#fff;text-shadow:0 0 3px #000}.gscale #sc-b{height:5px;border:1.5px solid #fff;border-top:0;margin-top:2px}
+.gx .eld{right:68px;bottom:112px}
+.gx .legend-card{bottom:112px}
+.gx .vt{bottom:112px;right:68px}
+/* bottom: timeline and vertical profile */
+.gx .botbar{position:absolute;left:0;right:0;bottom:44px;height:60px;background:#0b2b43e6;z-index:600;display:flex;align-items:center;gap:12px;padding:0 14px}
+.gx .botbar button{background:none;border:0;color:#fff;width:40px;height:40px;display:grid;place-items:center;border-radius:50%}.gx .botbar button svg{width:24px;height:24px}
+.gx .tl2{flex:1;position:relative;height:50px}.gx .tl2 input{width:100%;margin-top:6px;accent-color:#7fd6ff;height:22px}
+.gx .tl2 .lab{position:relative;display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:#cfe3ef;margin-top:-2px}
+.gx .tl2 #tcur{position:absolute;transform:translateX(-50%);color:#fff;font-weight:700}
+.gx .botrow{position:absolute;left:0;right:0;bottom:0;height:44px;background:#0b2b43f2;z-index:600;display:flex;align-items:center;gap:6px;padding:0 10px;border-top:1px solid #1d4d6b}
+.gx .botrow button{background:#134566;border:0;color:#fff;width:40px;height:34px;border-radius:7px;display:grid;place-items:center}.gx .botrow button svg{width:20px;height:20px}
+.gx .vprof{position:absolute;left:10px;right:68px;bottom:106px;height:210px;z-index:600;border-radius:12px;overflow:hidden;box-shadow:0 6px 24px #0009}.gx .vprof.hidden{display:none}
+.gx .vprof canvas{width:100%;height:100%;display:block}
+/* ===== Safari-safe scaling: never put `zoom` on a scrolling container (WebKit can leave it half-painted / blank).
+   The pages stay unzoomed and each child block is scaled instead. ===== */
+.page,.page.zl,.page:not(.zl),.dv .vw{zoom:1!important}
+.page{padding:14px 16px 28px;min-height:0}
+.page:not(.zl)>*{zoom:1.14}
+.page.zl>*{zoom:.94}
+.dv .vw>*{zoom:1.14}
+.page.nopad{padding:0}
+/* ===== top bar: content sits a little lower so the iPad status-bar fade never covers the flight line ===== */
+.topbar{height:calc(58px + env(safe-area-inset-top) * 1.5);padding-top:calc(env(safe-area-inset-top) * 1.5 + 9px)}
+.dv{top:calc(58px + env(safe-area-inset-top) * 1.5)}
+/* ===== EFB update bar (yellow) ===== */
+.updbar{display:none;flex:none;position:relative;overflow:hidden;align-items:center;gap:10px;background:#f4c20d;color:#1a1400;font-weight:700;font-size:13px;letter-spacing:.3px;padding:11px 18px;cursor:pointer;z-index:5}
+.updbar.on{display:flex}
+.updbar .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#d9a200;transition:width .18s linear}
+.updbar span{position:relative;display:inline-flex;align-items:center}.updbar svg{width:20px;height:20px;stroke-width:2.2}
+.updbar .t{flex:1}
+.topbar .fi{color:#fff}
+/* ===== plane icons point right like the real app ===== */
+.tabbar .tb[data-t=flight] svg{transform:rotate(90deg)}
+.tline span svg,.fl2.c .ln svg{transform:rotate(90deg)}
+.topbar .fi .l1>span:first-child svg,.topbar .fi .l2>span:nth-child(1) svg,.topbar .fi .l2>span:nth-child(2) svg{transform:rotate(90deg)}
+/* ===== bottom tab bar: flat like the real app; active tab = soft block + blue icon/label (no bright gradient) ===== */
+.tabbar{border-radius:0;box-shadow:none;background:#0b2b43;border-top:1px solid #1a4560;padding:0 6px calc(2px + env(safe-area-inset-bottom));min-height:68px}
+.tabbar .tb{border-radius:0;min-height:66px;gap:4px;font-size:10px;font-weight:600;letter-spacing:.3px;color:#d3e4ee}
+.tabbar .tb svg{width:30px;height:30px;color:#e6f0f6}
+.tabbar .tb.on{background:#134566;box-shadow:inset 0 2px 0 #6ec6f5;color:#6ec6f5}
+.tabbar .tb.on svg{color:#6ec6f5}
+.tabbar .tb .circ{background:#2e6f99}
+.tabbar .tb.on .circ{background:#2e6f99}
+/* ===== (unused) Phases of Flight styles ===== */
+.pf-top{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;margin:6px 0 14px}
+.pf-card{background:#1d4d6b;border-radius:10px;padding:14px 16px;position:relative;min-height:130px}
+.pf-card.edge{border:2px solid #4aa3d4}
+.pf-card .ic{display:block;font-size:26px;font-weight:600;line-height:1.1;margin-top:6px}.pf-card>small{display:block;font-size:9.5px;font-weight:600;color:#cfe3ef;text-transform:uppercase;margin-top:3px}
+.pf-card .pill.cd{position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:#12405a;border-color:#2fd065;color:#2fd065;font-size:12px;padding:2px 14px;white-space:nowrap}.pf-card .pill.cd.late{border-color:#f5a623;color:#f5a623}
+.pf-card.mid{text-align:center;background:transparent;padding-top:6px}.pf-card.mid .fn{display:block;font-size:24px;font-weight:400}.pf-card.mid .rls{display:inline-block;border:1.5px solid #cfe6f3;border-radius:14px;padding:2px 12px;font-size:11px;font-weight:700;margin:6px 0 8px}.pf-card.mid small b{font-weight:600}
+.pf-card .d3{display:flex;justify-content:space-between;margin-top:16px;position:relative;font-size:12px;text-align:center}.pf-card .d3:before{content:"";position:absolute;left:8%;right:8%;top:5px;height:2px;background:#4aaee8}
+.pf-card .d3>div{position:relative;flex:1}.pf-card .d3 i{display:block;width:10px;height:10px;border-radius:50%;background:#4aaee8;margin:0 auto 6px;position:relative}.pf-card .d3 b{display:block;font-size:10px;font-weight:600;margin-bottom:2px}.pf-card .d3 .g{color:#2fd065}
+.pf-tabs{display:flex;overflow-x:auto;border-bottom:1px solid #2f6585;margin-bottom:12px}.pf-tabs button{flex:1;min-width:max-content;background:none;border:0;color:#a9c7d8;font-weight:600;font-size:12px;padding:13px 16px 11px;position:relative;white-space:nowrap}
+.pf-tabs button.on{color:#fff}.pf-tabs button.on:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:#6ec6f5}.pf-tabs button.dn{color:#5fd68a}
+.pf-slots{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.slot{aspect-ratio:1;border:2px dashed #3d86b0;border-radius:12px;background:#17496a55;display:grid;place-items:center;position:relative;cursor:pointer;color:#8ab9d6;font-size:34px;font-weight:300}
+.slot.fill{border:2px solid #3d86b0;background:#245a7b;font-size:inherit;color:#fff;padding:6px}
+.slot .rm{position:absolute;right:4px;top:2px;background:none;border:0;color:#9fc2d6;font-size:18px;z-index:2;width:28px;height:28px}
+.pf-cap{text-align:center;font-size:10px;font-weight:700;color:#cfe3ef;letter-spacing:.4px;margin:16px 0 10px;padding-top:12px;border-top:1px solid #2f6585}
+.pf-tray{display:flex;gap:10px;flex-wrap:wrap}.wg{width:calc((100% - 50px)/6);min-width:92px;aspect-ratio:1;background:#245a7b;border:2px solid transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:grab;text-align:center}
+.wg svg{width:34px;height:34px;stroke-width:1.3}.wg b{font-size:15px;font-weight:600}.wg small{font-size:10px;font-weight:600;text-transform:uppercase;color:#cfe3ef;padding:0 4px}.wg.sel{border-color:#7fd6ff}
+.wtx{text-align:center;display:flex;flex-direction:column;gap:3px;padding:4px}.wtx small{font-size:9px;font-weight:600;color:#cfe3ef;letter-spacing:.3px}.wtx b{font-size:20px;font-weight:600}.wtx span{font-size:10px;color:#a9c7d8}
+.ring{position:relative;width:100%;height:100%;display:grid;place-items:center}.ring svg{width:96%;height:96%}.ring .rc{position:absolute;text-align:center;display:flex;flex-direction:column;gap:1px}.ring .rc b{font-size:17px;font-weight:600}.ring .rc small{font-size:8.5px;color:#cfe3ef;font-weight:600}
+@media (max-width:900px){.pf-top{grid-template-columns:1fr}.pf-card.mid{order:-1}.pf-slots{grid-template-columns:repeat(3,1fr)}.wg{width:calc((100% - 30px)/4)}}
+@media (max-width:900px){.gx .dstrip b{font-size:15px}.gx .dstrip span{font-size:8px}.sidep{width:250px}}
+
