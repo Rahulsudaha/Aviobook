@@ -1,0 +1,49 @@
+{
+  "content": [
+    {
+      "path": "SimObjects/Airplanes/FNX_32X/liveries/fnx/fnx-vtjrt/livery.cfg",
+      "size": 195,
+      "date": 134418799114661040
+    },
+    {
+      "path": "SimObjects/Airplanes/FNX_32X/liveries/fnx/fnx-vtjrt/texture/A320_Tail_Albd.PNG.DDS",
+      "size": 16777344,
+      "date": 134418799126794160
+    },
+    {
+      "path": "SimObjects/Airplanes/FNX_32X/liveries/fnx/fnx-vtjrt/texture/A320_fuse_1_Albd.PNG.DDS",
+      "size": 16777344,
+      "date": 134418799135354176
+    },
+    {
+      "path": "SimObjects/Airplanes/FNX_32X/liveries/fnx/fnx-vtjrt/texture/A320_fuse_2_Albd.PNG.DDS",
+      "size": 16777344,
+      "date": 134418799146474176
+    },
+    {
+      "path": "SimObjects/Airplanes/FNX_32X/liveries/fnx/fnx-vtjrt/texture/A320_fuse_3_Albd.PNG.DDS",
+      "size": 16777344,
+      "date": 134418799154344704
+    },
+    {
+      "path": "SimObjects/Airplanes/FNX_32X/liveries/fnx/fnx-vtjrt/texture/A320_wingtip_fence_Albd.PNG.DDS",
+      "size": 1048704,
+      "date": 134418799154565232
+    },
+    {
+      "path": "SimObjects/Airplanes/FNX_32X/liveries/fnx/fnx-vtjrt/thumbnail/thumbnail.png",
+      "size": 73403,
+      "date": 134418799116879856
+    },
+    {
+      "path": "SimObjects/Airplanes/FNX_32X/liveries/fnx/fnx-vtjrt/thumbnail/thumbnail_button.png",
+      "size": 91299,
+      "date": 134418799116834176
+    },
+    {
+      "path": "SimObjects/Airplanes/FNX_32X/liveries/fnx/fnx-vtjrt/thumbnail/thumbnail_side.png",
+      "size": 111800,
+      "date": 134418799118634192
+    }
+  ]
+}
