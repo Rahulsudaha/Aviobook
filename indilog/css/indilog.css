@@ -3,7 +3,7 @@
 body{font-family:"Quicksand","Open Sans",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
 #app{display:flex;height:100dvh}
 .side{width:200px;flex:none;background:linear-gradient(180deg,var(--side),#e3f3f6);padding:22px 12px;display:flex;flex-direction:column;gap:18px}
-.logo{background:var(--navy);border-radius:18px;padding:16px 10px;text-align:center;box-shadow:0 4px 12px #29379840}.logo img{width:100%;display:block}
+.logo{text-align:center}.logo img{width:132px;max-width:100%;display:block;margin:0 auto;filter:drop-shadow(0 6px 12px #1b25c940)}
 nav{display:flex;flex-direction:column;gap:4px}
 nav button{background:none;border:0;text-align:left;padding:12px 14px;border-radius:10px;font:inherit;font-weight:600;color:#3b5a73;cursor:pointer}
 nav button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px #1f3a8a1f}
