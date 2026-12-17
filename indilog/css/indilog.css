@@ -1,5 +1,4 @@
-@font-face{font-family:"ITC Bauhaus";src:url("../fonts/ITCBauhaus-Medium.otf") format("opentype");font-weight:300 600;font-display:swap}
-@font-face{font-family:"ITC Bauhaus";src:url("../fonts/ITCBauhaus-Bold.otf") format("opentype");font-weight:700 900;font-display:swap}
+@font-face{font-family:"ITC Bauhaus";src:url("../fonts/ITCBauhaus-Medium.otf") format("opentype");font-weight:100 900;font-display:swap}
 :root{--bg:#f4f8fb;--side:#cfe9ee;--card:#fff;--line:#e1e9ef;--text:#14263a;--muted:#6b8196;--navy:#293798;--blue:#4d7df0;--good:#16a34a;--warn:#d97706;--bad:#dc2626}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{font-family:"ITC Bauhaus","Josefin Sans","Open Sans",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
