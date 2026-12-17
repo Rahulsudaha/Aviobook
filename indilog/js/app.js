@@ -34,7 +34,7 @@ function render() {
   const fl = flights(), T = totals(fl);
   const total = T.block + Number(S.priorHours || 0);
   $('#app').innerHTML = `
-  <aside class="side"><div class="logo"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ea6ff"/><stop offset="1" stop-color="#1f3a8a"/></linearGradient></defs><path d="M24 58 L76 36 L65 62 L52 57 L45 70 L41 55 Z" fill="#fff"/></svg><b>INDILOG</b><small>Pilot Logbook</small></div>
+  <aside class="side"><div class="logo"><img src="logo-white.png" alt="IndiLog"></div>
   <nav>${NAV.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
   <div class="src">${S.useDemo ? '<span class="pill amber">DEMO DATA</span>' : `<span class="pill green">VAMSYS</span><small>${S.lastSync ? 'Synced ' + new Date(S.lastSync).toLocaleString() : 'Not synced'}</small>`}</div></aside>
   <main><header><h1>${NAV.find(n => n[0] === tab)[1]}</h1><div class="who">${esc(S.pilot.name)} ${S.pilot.id ? '· ' + esc(S.pilot.id) : ''}</div></header>
