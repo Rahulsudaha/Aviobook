@@ -3,8 +3,8 @@ import { demoFlights } from './demo.js';
 import { DEFAULT_CFG, fetchPireps } from './vamsys.js';
 
 const LS = 'indilog.v1';
-const S = Object.assign({ flights: [], cfg: { ...DEFAULT_CFG }, ranks: DEFAULT_RANKS, priorHours: 0, pilot: { name: 'Pilot', id: '' }, useDemo: true, lastSync: null }, JSON.parse(localStorage.getItem(LS) || '{}'));
-const save = () => localStorage.setItem(LS, JSON.stringify(S));
+const S = Object.assign({ flights: [], cfg: { ...DEFAULT_CFG }, ranks: DEFAULT_RANKS, priorHours: 0, pilot: { name: 'Pilot', id: '' }, useDemo: true, lastSync: null }, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } })());
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} };
 let tab = 'dash', filter = '', selected = null, rawResp = '';
 
 const $ = (s, r = document) => r.querySelector(s);
