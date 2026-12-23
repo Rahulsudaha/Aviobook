@@ -1,11 +1,17 @@
 import { DEFAULT_RANKS, rankProgress } from './ranks.js';
 import { demoFlights } from './demo.js';
 import { DEFAULT_CFG, fetchPireps } from './vamsys.js';
+import { I } from './icons.js';
 
 const LS = 'indilog.v1';
-const S = Object.assign({ flights: [], cfg: { ...DEFAULT_CFG }, ranks: DEFAULT_RANKS, priorHours: 0, pilot: { name: 'Pilot', id: '' }, useDemo: true, lastSync: null }, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } })());
+const load = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } };
+const S = Object.assign({ flights: [], cfg: { ...DEFAULT_CFG }, ranks: DEFAULT_RANKS, priorHours: 0, pilot: { name: 'Pilot', id: '' }, useDemo: true, lastSync: null, hideBanner: false }, load());
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} };
-let tab = 'dash', filter = '', selected = null, rawResp = '';
+
+const ROUTES = { home: 'Home', logbook: 'Logbook', stats: 'Stats', setup: 'Settings' };
+const NAV = [['home', I.home], ['logbook', I.book], ['stats', I.chart], ['setup', I.gear]];
+let tab = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+let filter = '', chip = 'all', sort = { k: 'date', dir: -1 }, rawResp = '', syncing = false, openId = null;
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -13,125 +19,189 @@ const ms = t => (t ? new Date(t).getTime() : NaN);
 const hm = m => (m == null || !isFinite(m)) ? '—' : `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 const hhmm = t => t ? new Date(t).toISOString().slice(11, 16) + 'Z' : '—';
 const dmy = t => t ? new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—';
+const dm = t => t ? new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' }) : '—';
 const airMin = f => isFinite(ms(f.on) - ms(f.off)) ? (ms(f.on) - ms(f.off)) / 6e4 : f.flightMinOverride;
 const blockMin = f => isFinite(ms(f.in) - ms(f.out)) ? (ms(f.in) - ms(f.out)) / 6e4 : f.flightMinOverride;
+const diff = (a, b) => isFinite(ms(b) - ms(a)) ? (ms(b) - ms(a)) / 6e4 : null;
 const lrClass = r => r == null ? '' : r <= -600 ? 'bad' : r <= -400 ? 'warn' : 'good';
-const lrLabel = r => r == null ? '' : r <= -600 ? 'Hard' : r <= -400 ? 'Firm' : r >= -150 ? 'Smooth' : 'Good';
-
+const lrLabel = r => r == null ? 'No data' : r <= -600 ? 'Hard' : r <= -400 ? 'Firm' : r >= -150 ? 'Butter' : 'Good';
+const num = n => n == null ? '—' : Number(n).toLocaleString('en-IN');
 const flights = () => (S.useDemo ? demoFlights() : S.flights).slice().sort((a, b) => ms(b.out || b.date) - ms(a.out || a.date));
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 3200); }
+const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
 function totals(fl) {
-  const block = fl.reduce((a, f) => a + (blockMin(f) || 0), 0) / 60;
-  const air = fl.reduce((a, f) => a + (airMin(f) || 0), 0) / 60;
+  const block = fl.reduce((a, f) => a + (blockMin(f) || 0), 0) / 60, air = fl.reduce((a, f) => a + (airMin(f) || 0), 0) / 60;
   const lr = fl.map(f => f.landingRate).filter(x => x != null);
   return { block, air, n: fl.length, avgLr: lr.length ? Math.round(lr.reduce((a, b) => a + b, 0) / lr.length) : null, best: lr.length ? Math.max(...lr) : null };
 }
 
-const NAV = [['dash', 'Dashboard'], ['log', 'Logbook'], ['stats', 'Stats'], ['set', 'Settings']];
-
-function render() {
-  const fl = flights(), T = totals(fl);
-  const total = T.block + Number(S.priorHours || 0);
+/* ---------- shell ---------- */
+function shell() {
   $('#app').innerHTML = `
   <aside class="side"><div class="logo"><img src="badge.png" alt="IndiLog"></div>
-  <nav>${NAV.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
-  <div class="src">${S.useDemo ? '<span class="pill amber">DEMO DATA</span>' : `<span class="pill green">VAMSYS</span><small>${S.lastSync ? 'Synced ' + new Date(S.lastSync).toLocaleString() : 'Not synced'}</small>`}</div></aside>
-  <main><header><h1>${NAV.find(n => n[0] === tab)[1]}</h1><div class="who">${esc(S.pilot.name)} ${S.pilot.id ? '· ' + esc(S.pilot.id) : ''}</div></header>
-  <section class="page">${({ dash: () => dash(fl, T, total), log: () => logbook(fl), stats: () => stats(fl), set: settings })[tab]()}</section></main>`;
+    <nav aria-label="Main">${NAV.map(([k, ic]) => `<a href="#${k}" data-tab="${k}">${ic}<span>${ROUTES[k]}</span></a>`).join('')}</nav>
+    <div class="src" id="src"></div></aside>
+  <main><header><div><h1 id="ttl"></h1><div class="sub" id="sub"></div></div>
+    <button class="btn ghost" id="hdrSync" title="Sync from VAMSYS">${I.sync}<span>Sync</span></button></header>
+    <div id="banner"></div><section class="page" id="page" tabindex="-1"></section></main>`;
+  paint();
 }
 
-function leg(f) {
-  if (!f) return '<div class="card muted">No flights yet. Connect VAMSYS in Settings or use demo data.</div>';
-  const a = airMin(f), b = blockMin(f);
-  const cell = (l, v, c = '') => `<div class="cell"><div class="lbl">${l}</div><div class="v ${c}">${v}</div></div>`;
-  return `<div class="card"><div class="legHead"><div><div class="rt">${esc(f.dep)} <span>→</span> ${esc(f.arr)}</div><div class="muted">${esc(f.flightNo)} · ${esc(f.aircraft)} ${esc(f.reg)} · ${dmy(f.out || f.date)}</div></div>
-    <div class="lr ${lrClass(f.landingRate)}"><div class="lbl">Landing rate</div><div class="big">${f.landingRate ?? '—'}<small> fpm</small></div><div class="tag">${lrLabel(f.landingRate)}</div></div></div>
-    <div class="grid4">${cell('Out (off block)', hhmm(f.out))}${cell('Off (takeoff)', hhmm(f.off))}${cell('On (landing)', hhmm(f.on))}${cell('In (on block)', hhmm(f.in))}
-    ${cell('Flight time', hm(a))}${cell('Block time', hm(b))}${cell('Distance', f.distNm ? f.distNm + ' nm' : '—')}${cell('Fuel used', f.fuelKg ? f.fuelKg + ' kg' : '—')}</div></div>`;
+function paint() {
+  const fl = flights(), T = totals(fl), total = T.block + Number(S.priorHours || 0);
+  document.querySelectorAll('[data-tab]').forEach(a => { const on = a.dataset.tab === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  $('#ttl').textContent = tab === 'home' ? `${greet()}, ${S.pilot.name || 'Pilot'}` : ROUTES[tab];
+  $('#sub').textContent = tab === 'home' ? 'Your latest flight and career progress' : tab === 'logbook' ? `${fl.length} sectors · ${T.block.toFixed(1)} block hours` : tab === 'stats' ? 'Trends across your flying' : 'Connection, pilot profile and ranks';
+  $('#src').innerHTML = S.useDemo ? '<span class="pill amber">DEMO DATA</span>' : `<span class="pill green">VAMSYS</span><small>${S.lastSync ? 'Synced ' + new Date(S.lastSync).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Not synced yet'}</small>`;
+  $('#banner').innerHTML = S.useDemo && !S.hideBanner && tab !== 'setup' ? `<div class="demo"><span>You're viewing <b>demo data</b>. Connect VAMSYS to see your real flights.</span><a class="btn small primary" href="#setup">Connect</a><button class="icon" data-act="hideBanner" aria-label="Dismiss">${I.x}</button></div>` : '';
+  $('#hdrSync').classList.toggle('spin', syncing);
+  $('#page').innerHTML = `<div class="view">${({ home: () => home(fl, T, total), logbook: logbook, stats: () => stats(fl), setup: settings })[tab](fl)}</div>`;
+  if (tab === 'logbook') logRows();
 }
 
-function dash(fl, T, total) {
-  const P = rankProgress(total, S.ranks);
-  const last5 = fl.slice(1, 6);
-  return `<div class="two"><div>
-    <h3>Last leg report</h3>${leg(fl[0])}
-    <h3>Previous sectors</h3><div class="card nopad"><table><thead><tr><th>Date</th><th>Sector</th><th>Out</th><th>In</th><th>Block</th><th>LR</th></tr></thead><tbody>
-    ${last5.map(f => `<tr data-id="${esc(f.id)}"><td>${dmy(f.out || f.date)}</td><td><b>${esc(f.dep)}–${esc(f.arr)}</b></td><td>${hhmm(f.out)}</td><td>${hhmm(f.in)}</td><td>${hm(blockMin(f))}</td><td class="${lrClass(f.landingRate)}">${f.landingRate ?? '—'}</td></tr>`).join('') || '<tr><td colspan=6 class="muted">No earlier sectors</td></tr>'}</tbody></table></div></div>
-  <div><h3>Career progress</h3><div class="card"><div class="lbl">Current rank</div><div class="rank">${esc(P.cur.name)}</div>
-    <div class="bar"><i style="width:${P.pct.toFixed(1)}%"></i></div>
-    ${P.next ? `<div class="togo"><b>${P.remaining.toFixed(1)} h</b> to go for <b>${esc(P.next.name)}</b><div class="muted">${total.toFixed(1)} / ${P.next.hours} h · ${P.pct.toFixed(0)}%</div></div>` : '<div class="togo"><b>Top rank reached</b></div>'}</div>
-    <div class="grid2"><div class="card stat"><div class="lbl">Total hours</div><div class="big2">${total.toFixed(1)}</div></div><div class="card stat"><div class="lbl">Sectors</div><div class="big2">${T.n}</div></div>
-    <div class="card stat"><div class="lbl">Avg landing rate</div><div class="big2 ${lrClass(T.avgLr)}">${T.avgLr ?? '—'}</div></div><div class="card stat"><div class="lbl">Best landing</div><div class="big2 good">${T.best ?? '—'}</div></div></div></div></div>`;
+/* ---------- home ---------- */
+function gauge(r) {
+  const v = r == null ? 0 : Math.min(800, Math.abs(r)), a = Math.PI * (1 - v / 800), cx = 80, cy = 78, R = 62;
+  const arc = (f, t, c) => { const p = x => [cx + R * Math.cos(Math.PI * (1 - x)), cy - R * Math.sin(Math.PI * (1 - x))]; const [x1, y1] = p(f), [x2, y2] = p(t); return `<path d="M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}" stroke="${c}" stroke-width="11" fill="none" stroke-linecap="butt"/>`; };
+  return `<svg viewBox="0 0 160 92" class="gauge" role="img" aria-label="Landing rate ${r ?? 'unknown'} feet per minute">${arc(0, .5, '#22c55e')}${arc(.5, .75, '#f59e0b')}${arc(.75, 1, '#ef4444')}
+  ${r == null ? '' : `<line x1="${cx}" y1="${cy}" x2="${cx + (R - 14) * Math.cos(a)}" y2="${cy - (R - 14) * Math.sin(a)}" stroke="#14263a" stroke-width="3.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5.5" fill="#14263a"/>`}</svg>`;
+}
+function timeline(f) {
+  const to = diff(f.out, f.off), air = diff(f.off, f.on), ti = diff(f.on, f.in), tot = (to || 0) + (air || 0) + (ti || 0) || 1;
+  const seg = (m, l, c) => `<div class="seg ${c}" style="flex:${Math.max(.12, (m || 0) / tot)}"><i></i><span>${l}<b>${hm(m)}</b></span></div>`;
+  const node = (l, t) => `<div class="node"><div class="nt">${hhmm(t)}</div><u></u><div class="nl">${l}</div></div>`;
+  return `<div class="tl">${node('OUT', f.out)}${seg(to, 'Taxi out', 'g')}${node('OFF', f.off)}${seg(air, 'Airborne', 'b')}${node('ON', f.on)}${seg(ti, 'Taxi in', 'g')}${node('IN', f.in)}</div>`;
+}
+function leg(f, big = true) {
+  if (!f) return `<div class="card empty">${I.plane}<h3>No flights yet</h3><p>Connect VAMSYS in Settings to import your flights.</p><a class="btn primary" href="#setup">Open Settings</a></div>`;
+  return `<div class="card hero"><div class="heroTop"><div>
+      <div class="lbl">${big ? 'Last leg' : 'Sector'} · ${dmy(f.out || f.date)}</div>
+      <div class="rt"><b>${esc(f.dep)}</b><span class="path"><i></i>${I.plane}<i></i></span><b>${esc(f.arr)}</b></div>
+      <div class="muted">${esc(f.flightNo)} · ${esc(f.aircraft)} ${esc(f.reg)}</div></div>
+    <div class="lr ${lrClass(f.landingRate)}">${gauge(f.landingRate)}<div class="lrv">${f.landingRate ?? '—'}<small>fpm</small></div><div class="tag">${lrLabel(f.landingRate)} landing</div></div></div>
+    ${timeline(f)}
+    <div class="chips"><div><span class="lbl">Block</span><b>${hm(blockMin(f))}</b></div><div><span class="lbl">Flight</span><b>${hm(airMin(f))}</b></div><div><span class="lbl">Distance</span><b>${f.distNm ? num(f.distNm) + ' nm' : '—'}</b></div><div><span class="lbl">Fuel</span><b>${f.fuelKg ? num(f.fuelKg) + ' kg' : '—'}</b></div></div></div>`;
+}
+function ladder(total) {
+  const r = [...S.ranks].sort((a, b) => a.hours - b.hours), P = rankProgress(total, S.ranks);
+  const R = 46, C = 2 * Math.PI * R;
+  return `<div class="card"><div class="lbl">Career progress</div><div class="ringRow">
+    <div class="ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${R}" fill="none" stroke="#e4ecf5" stroke-width="10"/><circle cx="55" cy="55" r="${R}" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - P.pct / 100)}" transform="rotate(-90 55 55)"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d7df0"/><stop offset="1" stop-color="#293798"/></linearGradient></defs></svg><div class="rc"><b>${P.next ? P.remaining.toFixed(1) : '✓'}</b><small>${P.next ? 'h to go' : 'top rank'}</small></div></div>
+    <div><div class="rank">${esc(P.cur.name)}</div>${P.next ? `<div class="muted">Next: ${esc(P.next.name)}<br>${total.toFixed(1)} of ${P.next.hours} h · ${P.pct.toFixed(0)}%</div>` : '<div class="muted">You have reached the top rank.</div>'}</div></div>
+    <ol class="ladder">${r.map(x => { const st = x.name === P.cur.name ? 'cur' : total >= x.hours ? 'done' : 'todo'; return `<li class="${st}"><span class="dot">${st === 'done' ? I.check : st === 'todo' ? I.lock : ''}</span><span>${esc(x.name)}</span><em>${x.hours} h</em></li>`; }).join('')}</ol></div>`;
+}
+function home(fl, T, total) {
+  const rows = fl.slice(1, 6);
+  return `<div class="two"><div>${leg(fl[0])}
+    <div class="secHead"><h3>Previous sectors</h3><a href="#logbook">View all ${I.right}</a></div>
+    <div class="list">${rows.map(f => `<button class="item" data-id="${esc(f.id)}"><div><b>${esc(f.dep)} → ${esc(f.arr)}</b><small>${dm(f.out || f.date)} · ${esc(f.flightNo)} · ${esc(f.aircraft)}</small></div><div class="mid"><small>OUT ${hhmm(f.out)}</small><small>IN ${hhmm(f.in)}</small></div><div class="r"><b>${hm(blockMin(f))}</b><span class="pill ${lrClass(f.landingRate)}">${f.landingRate ?? '—'}</span></div></button>`).join('') || '<div class="card muted">No earlier sectors.</div>'}</div></div>
+    <div>${ladder(total)}<div class="grid2"><div class="card stat"><div class="lbl">Total hours</div><div class="big2">${total.toFixed(1)}</div></div><div class="card stat"><div class="lbl">Sectors</div><div class="big2">${T.n}</div></div>
+    <div class="card stat"><div class="lbl">Avg landing</div><div class="big2 ${lrClass(T.avgLr)}">${T.avgLr ?? '—'}</div></div><div class="card stat"><div class="lbl">Best landing</div><div class="big2 good">${T.best ?? '—'}</div></div></div></div></div>`;
 }
 
-function logbook(fl) {
-  const q = filter.toLowerCase();
-  const rows = fl.filter(f => !q || [f.dep, f.arr, f.flightNo, f.aircraft, f.reg].join(' ').toLowerCase().includes(q));
+/* ---------- logbook ---------- */
+const COLS = [['date', 'Date', f => ms(f.out || f.date)], ['flightNo', 'Flight', f => f.flightNo], ['dep', 'From', f => f.dep], ['arr', 'To', f => f.arr], ['aircraft', 'Type', f => f.aircraft], ['reg', 'Reg', f => f.reg], ['out', 'Out', f => ms(f.out) % 864e5], ['off', 'Off', f => ms(f.off) % 864e5], ['on', 'On', f => ms(f.on) % 864e5], ['in', 'In', f => ms(f.in) % 864e5], ['air', 'Air', airMin], ['block', 'Block', blockMin], ['lr', 'LR (fpm)', f => f.landingRate]];
+function logbook() {
+  return `<div class="tools"><label class="search">${I.search}<input id="q" type="search" placeholder="Search airport, flight, aircraft…" value="${esc(filter)}" aria-label="Search logbook"></label>
+    <div class="seg2" role="group" aria-label="Filter">${[['all', 'All'], ['30d', 'Last 30 days'], ['hard', 'Hard landings']].map(([k, l]) => `<button data-chip="${k}" class="${chip === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <button class="btn" data-act="csv">${I.dl}<span>CSV</span></button></div><div id="logWrap"></div>`;
+}
+function logRows() {
+  const q = filter.toLowerCase(), all = flights(), now = Date.now();
+  let rows = all.filter(f => (!q || [f.dep, f.arr, f.flightNo, f.aircraft, f.reg].join(' ').toLowerCase().includes(q)) && (chip === 'all' || (chip === '30d' && ms(f.out || f.date) > now - 30 * 864e5) || (chip === 'hard' && f.landingRate != null && f.landingRate <= -600)));
+  const c = COLS.find(x => x[0] === sort.k); rows.sort((a, b) => { const x = c[2](a), y = c[2](b); return ((x ?? -Infinity) > (y ?? -Infinity) ? 1 : (x ?? -Infinity) < (y ?? -Infinity) ? -1 : 0) * sort.dir; });
   const T = totals(rows);
-  return `<div class="tools"><input id="q" placeholder="Filter by airport, flight no, aircraft…" value="${esc(filter)}"><button class="btn" id="csv">Export CSV</button></div>
-  <div class="card nopad scroll"><table><thead><tr><th>Date</th><th>Flight</th><th>From</th><th>To</th><th>Type</th><th>Reg</th><th>Out</th><th>Off</th><th>On</th><th>In</th><th>Air</th><th>Block</th><th>LR (fpm)</th></tr></thead><tbody>
-  ${rows.map(f => `<tr data-id="${esc(f.id)}"><td>${dmy(f.out || f.date)}</td><td>${esc(f.flightNo)}</td><td>${esc(f.dep)}</td><td>${esc(f.arr)}</td><td>${esc(f.aircraft)}</td><td>${esc(f.reg)}</td><td>${hhmm(f.out)}</td><td>${hhmm(f.off)}</td><td>${hhmm(f.on)}</td><td>${hhmm(f.in)}</td><td>${hm(airMin(f))}</td><td>${hm(blockMin(f))}</td><td class="${lrClass(f.landingRate)}">${f.landingRate ?? '—'}</td></tr>`).join('')}
-  </tbody><tfoot><tr><td colspan=10>Totals · ${T.n} sectors</td><td>${hm(T.air * 60)}</td><td>${hm(T.block * 60)}</td><td>${T.avgLr ?? '—'}</td></tr></tfoot></table></div>`;
+  const row = f => `<tr tabindex="0" data-id="${esc(f.id)}"><td>${dmy(f.out || f.date)}</td><td>${esc(f.flightNo)}</td><td><b>${esc(f.dep)}</b></td><td><b>${esc(f.arr)}</b></td><td>${esc(f.aircraft)}</td><td>${esc(f.reg)}</td><td>${hhmm(f.out)}</td><td>${hhmm(f.off)}</td><td>${hhmm(f.on)}</td><td>${hhmm(f.in)}</td><td>${hm(airMin(f))}</td><td>${hm(blockMin(f))}</td><td class="${lrClass(f.landingRate)}">${f.landingRate ?? '—'}</td></tr>`;
+  let body = '', last = '';
+  rows.forEach(f => { if (sort.k === 'date') { const m = (f.out || f.date || '').slice(0, 7); if (m !== last) { last = m; const mr = rows.filter(x => (x.out || x.date || '').slice(0, 7) === m), mt = totals(mr); body += `<tr class="mon"><td colspan="13">${new Date(m + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · ${mr.length} sectors · ${mt.block.toFixed(1)} h</td></tr>`; } } body += row(f); });
+  $('#logWrap').innerHTML = rows.length ? `<div class="count muted">Showing ${rows.length} of ${all.length}</div><div class="card nopad tbl"><table><thead><tr>${COLS.map(([k, l]) => `<th><button data-sort="${k}" aria-label="Sort by ${l}">${l}${sort.k === k ? `<span class="arr">${sort.dir > 0 ? '▲' : '▼'}</span>` : ''}</button></th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="10">Totals</td><td>${hm(T.air * 60)}</td><td>${hm(T.block * 60)}</td><td>${T.avgLr ?? '—'}</td></tr></tfoot></table></div>`
+    : `<div class="card empty">${I.search}<h3>No sectors match</h3><p>Try a different search or filter.</p><button class="btn" data-act="clear">Clear filters</button></div>`;
 }
 
+/* ---------- stats ---------- */
 function stats(fl) {
   const byM = {}; fl.forEach(f => { const k = (f.out || f.date || '').slice(0, 7); if (k) byM[k] = (byM[k] || 0) + (blockMin(f) || 0) / 60; });
   const keys = Object.keys(byM).sort().slice(-12), max = Math.max(1, ...keys.map(k => byM[k]));
   const lrs = fl.slice(0, 20).reverse().map(f => f.landingRate).filter(x => x != null);
-  const pts = lrs.map((v, i) => `${(i / Math.max(1, lrs.length - 1)) * 300},${60 - Math.min(60, Math.abs(v) / 700 * 60)}`).join(' ');
+  const pts = lrs.map((v, i) => `${(i / Math.max(1, lrs.length - 1)) * 300},${64 - Math.min(64, Math.abs(v) / 800 * 64)}`).join(' ');
+  const all = fl.map(f => f.landingRate).filter(x => x != null), n = all.length || 1;
+  const bk = [['Butter', all.filter(x => x >= -150).length, '#22c55e'], ['Good', all.filter(x => x < -150 && x > -400).length, '#84cc16'], ['Firm', all.filter(x => x <= -400 && x > -600).length, '#f59e0b'], ['Hard', all.filter(x => x <= -600).length, '#ef4444']];
   const last30 = fl.filter(f => ms(f.out) > Date.now() - 30 * 864e5).reduce((a, f) => a + (blockMin(f) || 0), 0) / 60;
-  const total = totals(fl).block + Number(S.priorHours || 0), P = rankProgress(total, S.ranks);
-  const eta = P.next && last30 > 0 ? Math.ceil(P.remaining / (last30 / 30)) : null;
-  return `<div class="two"><div><h3>Hours per month</h3><div class="card"><div class="bars">${keys.map(k => `<div><i style="height:${byM[k] / max * 100}%"></i><b>${byM[k].toFixed(0)}</b><small>${k.slice(5)}</small></div>`).join('') || '<span class="muted">No data</span>'}</div></div></div>
-  <div><h3>Landing rate trend (last 20)</h3><div class="card"><svg viewBox="0 0 300 64" class="spark"><line x1="0" y1="${60 - 600 / 700 * 60}" x2="300" y2="${60 - 600 / 700 * 60}" stroke="#e5253d" stroke-dasharray="3"/><polyline fill="none" stroke="#1f3a8a" stroke-width="2" points="${pts}"/></svg><div class="muted">Red line = 600 fpm (hard landing)</div></div>
-  <h3>Pace</h3><div class="card"><div class="lbl">Last 30 days</div><div class="big2">${last30.toFixed(1)} h</div>${eta != null ? `<div class="muted">At this pace: ~${eta} days to ${esc(P.next.name)}</div>` : ''}</div></div></div>`;
+  const total = totals(fl).block + Number(S.priorHours || 0), P = rankProgress(total, S.ranks), eta = P.next && last30 > 0 ? Math.ceil(P.remaining / (last30 / 30)) : null;
+  return `<div class="grid3"><div class="card stat"><div class="lbl">Last 30 days</div><div class="big2">${last30.toFixed(1)} h</div></div><div class="card stat"><div class="lbl">Pace to next rank</div><div class="big2">${eta != null ? '~' + eta + ' d' : '—'}</div><small class="muted">${P.next ? esc(P.next.name) : ''}</small></div><div class="card stat"><div class="lbl">Hard landings</div><div class="big2 ${bk[3][1] ? 'bad' : 'good'}">${bk[3][1]}</div></div></div>
+  <div class="two"><div><h3>Hours per month</h3><div class="card"><div class="bars">${keys.map(k => `<div title="${k}: ${byM[k].toFixed(1)} h"><b>${byM[k].toFixed(0)}</b><i style="height:${byM[k] / max * 100}%"></i><small>${new Date(k + '-01').toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })}</small></div>`).join('') || '<span class="muted">No data yet</span>'}</div></div></div>
+  <div><h3>Landing quality</h3><div class="card"><div class="stack">${bk.map(([l, c, col]) => `<i style="flex:${c};background:${col}" title="${l}: ${c}"></i>`).join('')}</div><div class="legend">${bk.map(([l, c, col]) => `<span><i style="background:${col}"></i>${l} <b>${c}</b> <small>${Math.round(c / n * 100)}%</small></span>`).join('')}</div></div>
+  <h3>Last 20 landings</h3><div class="card"><svg viewBox="0 0 300 64" class="spark" preserveAspectRatio="none"><line x1="0" y1="${64 - 600 / 800 * 64}" x2="300" y2="${64 - 600 / 800 * 64}" stroke="#ef4444" stroke-dasharray="4" vector-effect="non-scaling-stroke"/><polyline fill="none" stroke="#293798" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${pts}"/></svg><div class="muted small">Lower is smoother · dashed line = 600 fpm (hard)</div></div></div></div>`;
 }
 
+/* ---------- settings ---------- */
 function settings() {
-  const c = S.cfg;
+  const c = S.cfg, ok = !S.useDemo && S.lastSync;
   return `<div class="two"><div><h3>VAMSYS connection</h3><div class="card form">
-    <label>API base URL<input data-cfg="baseUrl" value="${esc(c.baseUrl)}"></label><label>PIREPs path<input data-cfg="pirepsPath" value="${esc(c.pirepsPath)}"></label>
-    <label>API token<input data-cfg="token" type="password" value="${esc(c.token)}" placeholder="Paste your VAMSYS pilot API token"></label>
-    <label>CORS proxy prefix (optional)<input data-cfg="proxy" value="${esc(c.proxy)}" placeholder="https://your-proxy.example/?url="></label>
-    <div class="row"><button class="btn primary" id="sync">Sync from VAMSYS</button><label class="chk"><input type="checkbox" id="demo" ${S.useDemo ? 'checked' : ''}> Use demo data</label></div>
-    <p class="muted small">Endpoint paths and field mapping are unverified defaults — adjust them to your VAMSYS API docs. The token stays in this browser only.</p>${rawResp ? `<pre>${esc(rawResp)}</pre>` : ''}</div></div>
+    <div class="status ${ok ? 'on' : ''}"><i></i>${ok ? 'Connected · last sync ' + new Date(S.lastSync).toLocaleString() : S.cfg.token ? 'Token saved · not synced yet' : 'Not connected'}</div>
+    <label>API token<input data-cfg="token" type="password" autocomplete="off" value="${esc(c.token)}" placeholder="Paste your VAMSYS API token"></label>
+    <div class="row"><button class="btn primary" data-act="sync" ${syncing ? 'disabled' : ''}>${I.sync}<span>${syncing ? 'Syncing…' : 'Sync now'}</span></button><label class="chk"><input type="checkbox" id="demo" ${S.useDemo ? 'checked' : ''}> Show demo data</label></div>
+    ${rawResp ? `<pre>${esc(rawResp)}</pre>` : ''}
+    <details><summary>Advanced</summary><label>API base URL<input data-cfg="baseUrl" value="${esc(c.baseUrl)}"></label><label>PIREPs path<input data-cfg="pirepsPath" value="${esc(c.pirepsPath)}"></label><label>CORS proxy prefix<input data-cfg="proxy" value="${esc(c.proxy)}" placeholder="https://your-proxy.example/?url="></label>
+    <p class="muted small">Endpoint paths and field mapping are unverified defaults. Your token stays in this browser only.</p></details></div></div>
   <div><h3>Pilot</h3><div class="card form"><label>Name<input data-pilot="name" value="${esc(S.pilot.name)}"></label><label>Pilot ID<input data-pilot="id" value="${esc(S.pilot.id)}"></label>
-    <label>Hours before this logbook (added to total)<input id="prior" type="number" step="0.1" value="${S.priorHours}"></label></div>
-  <h3>Rank thresholds (hours)</h3><div class="card form">${S.ranks.map((r, i) => `<label>${esc(r.name)}<input type="number" data-rank="${i}" value="${r.hours}"></label>`).join('')}<p class="muted small">Defaults are placeholders — set your airline's real hour requirements.</p></div></div></div>`;
+    <label>Hours before this logbook<input id="prior" type="number" inputmode="decimal" step="0.1" value="${S.priorHours}"></label></div>
+  <h3>Rank thresholds (hours)</h3><div class="card form">${S.ranks.map((r, i) => `<label>${esc(r.name)}<input type="number" inputmode="numeric" data-rank="${i}" value="${r.hours}"></label>`).join('')}<p class="muted small">Defaults are placeholders — set your airline's real requirements.</p></div></div></div>`;
 }
 
-function modal(f) {
-  $('#modal-root').innerHTML = `<div class="ov"><div class="sheet"><button class="x" id="close">✕</button><h3>Sector report</h3>${leg(f)}</div></div>`;
-  $('#close').onclick = () => $('#modal-root').innerHTML = '';
+/* ---------- sector sheet ---------- */
+function sheet(id) {
+  const fl = flights(), i = fl.findIndex(f => f.id === id); if (i < 0) return;
+  openId = id; const f = fl[i];
+  $('#modal-root').innerHTML = `<div class="ov" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Sector report"><div class="shTop"><button class="icon" data-nav="${i + 1}" ${i + 1 >= fl.length ? 'disabled' : ''} aria-label="Older sector">${I.left}</button><span class="muted">${i + 1} of ${fl.length}</span><button class="icon" data-nav="${i - 1}" ${i === 0 ? 'disabled' : ''} aria-label="Newer sector">${I.right}</button><span class="sp"></span><button class="icon" data-act="close" aria-label="Close">${I.x}</button></div>${leg(f, false)}</div></div>`;
+  $('.sheet .icon:last-child').focus();
 }
+const closeSheet = () => { $('#modal-root').innerHTML = ''; openId = null; };
 
 function csv() {
   const h = ['date', 'flightNo', 'dep', 'arr', 'aircraft', 'reg', 'out', 'off', 'on', 'in', 'airMin', 'blockMin', 'landingRate'];
   const rows = flights().map(f => [f.date, f.flightNo, f.dep, f.arr, f.aircraft, f.reg, f.out, f.off, f.on, f.in, airMin(f), blockMin(f), f.landingRate].map(v => `"${v ?? ''}"`).join(','));
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([h.join(',') + '\n' + rows.join('\n')], { type: 'text/csv' })); a.download = 'indilog.csv'; a.click();
+  const text = h.join(',') + '\n' + rows.join('\n');
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'indilog.csv'; a.click(); toast('CSV exported'); }
+  catch { navigator.clipboard?.writeText(text).then(() => toast('CSV copied to clipboard')).catch(() => toast('Export not available here')); }
 }
 
-document.addEventListener('click', async e => {
-  const t = e.target;
-  if (t.dataset.tab) { tab = t.dataset.tab; render(); return; }
-  const tr = t.closest('tr[data-id]'); if (tr) { modal(flights().find(f => f.id === tr.dataset.id)); return; }
-  if (t.id === 'csv') csv();
-  if (t.id === 'sync') {
-    t.disabled = true; t.textContent = 'Syncing…';
-    try { const r = await fetchPireps(S.cfg); S.flights = r.flights; S.useDemo = false; S.lastSync = Date.now(); rawResp = r.raw; save(); toast(`Synced ${r.count} sectors`); }
-    catch (err) { rawResp = String(err.message); toast('Sync failed: ' + err.message.slice(0, 80)); }
-    render();
-  }
+async function doSync() {
+  if (syncing) return; syncing = true; paint();
+  try { const r = await fetchPireps(S.cfg); S.flights = r.flights; S.useDemo = false; S.lastSync = Date.now(); rawResp = r.raw; save(); toast(`Synced ${r.count} sectors`); }
+  catch (err) { rawResp = String(err.message); toast('Sync failed — ' + err.message.slice(0, 70)); if (tab !== 'setup') location.hash = '#setup'; }
+  syncing = false; paint();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,a,tr[data-id],[data-act]'); if (!t) return;
+  const d = t.dataset;
+  if (d.id) return sheet(d.id);
+  if (d.nav !== undefined) return sheet(flights()[+d.nav]?.id);
+  if (d.chip) { chip = d.chip; document.querySelectorAll('[data-chip]').forEach(b => b.classList.toggle('on', b.dataset.chip === chip)); return logRows(); }
+  if (d.sort) { sort = { k: d.sort, dir: sort.k === d.sort ? -sort.dir : (d.sort === 'date' ? -1 : 1) }; return logRows(); }
+  if (d.act === 'close') { if (e.target === t || t.matches('button')) closeSheet(); return; }
+  if (d.act === 'csv') return csv();
+  if (d.act === 'sync' || t.id === 'hdrSync') return doSync();
+  if (d.act === 'hideBanner') { S.hideBanner = true; save(); return paint(); }
+  if (d.act === 'clear') { filter = ''; chip = 'all'; return paint(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && openId) closeSheet();
+  if (openId && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const fl = flights(), i = fl.findIndex(f => f.id === openId), j = i + (e.key === 'ArrowLeft' ? 1 : -1); if (fl[j]) sheet(fl[j].id); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-id]')) { e.preventDefault(); sheet(e.target.dataset.id); }
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'q') { filter = t.value; const p = t.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(p, p); return; }
-  if (t.dataset.cfg) S.cfg[t.dataset.cfg] = t.value;
+  if (t.id === 'q') { filter = t.value; return logRows(); }
+  if (t.dataset.cfg) S.cfg[t.dataset.cfg] = t.value.trim();
   if (t.dataset.pilot) S.pilot[t.dataset.pilot] = t.value;
   if (t.dataset.rank) S.ranks[+t.dataset.rank].hours = Number(t.value) || 0;
   if (t.id === 'prior') S.priorHours = Number(t.value) || 0;
   save();
 });
-document.addEventListener('change', e => { if (e.target.id === 'demo') { S.useDemo = e.target.checked; save(); render(); } });
-render();
+document.addEventListener('change', e => { if (e.target.id === 'demo') { S.useDemo = e.target.checked; save(); paint(); } if (e.target.dataset.cfg === 'token') paint(); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (ROUTES[h] && h !== tab) { tab = h; closeSheet(); paint(); $('#page').scrollTop = 0; } });
+shell();
