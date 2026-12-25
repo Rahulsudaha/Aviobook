@@ -3,15 +3,18 @@ import { demoFlights } from './demo.js';
 import { DEFAULT_CFG, fetchPireps } from './vamsys.js';
 import { I } from './icons.js';
 import { ECO, ecoOf, ecoTotals } from './eco.js';
+import * as AD from './adminData.js';
 
 const LS = 'indilog.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } };
 const S = Object.assign({ flights: [], cfg: { ...DEFAULT_CFG }, ranks: DEFAULT_RANKS, priorHours: 0, pilot: { name: 'Pilot', id: '' }, useDemo: true, lastSync: null, hideBanner: false, eco: {}, ecoFactor: 3.16 }, load());
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} };
 
-const ROUTES = { home: 'Home', logbook: 'Logbook', stats: 'Stats', eco: 'Eco', setup: 'Settings' };
-const NAV = [['home', I.home], ['logbook', I.book], ['stats', I.chart], ['eco', I.leaf], ['setup', I.gear]];
+const ROUTES = { home: 'Home', logbook: 'Logbook', stats: 'Stats', eco: 'Eco', admin: 'Admin', setup: 'Settings' };
+const NAV = [['home', I.home], ['logbook', I.book], ['stats', I.chart], ['eco', I.leaf], ['setup', I.gear], ['admin', I.shield]];
 let tab = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+const adm = { probed: false, live: false, authed: false, busy: false, err: '', pilots: [], ranks: [], sub: 'overview', pid: null, q: '' };
+let ctxFlights = null;
 let filter = '', chip = 'all', sort = { k: 'date', dir: -1 }, rawResp = '', syncing = false, openId = null;
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -51,14 +54,17 @@ function shell() {
 
 function paint() {
   const fl = flights(), T = totals(fl), total = T.block + Number(S.priorHours || 0);
+  const na = $('[data-tab=admin]'); if (na) na.hidden = !(adm.authed || tab === 'admin');
+  if (tab === 'admin' && !adm.probed && !adm.busy) adminInit();
   document.querySelectorAll('[data-tab]').forEach(a => { const on = a.dataset.tab === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $('#ttl').textContent = tab === 'home' ? `${greet()}, ${S.pilot.name || 'Pilot'}` : ROUTES[tab];
-  $('#sub').textContent = tab === 'home' ? 'Your latest flight and career progress' : tab === 'logbook' ? `${fl.length} sectors · ${T.block.toFixed(1)} block hours` : tab === 'stats' ? 'Trends across your flying' : tab === 'eco' ? 'Flaps 3 landings, one-engine taxi, fuel and CO₂' : 'Connection, pilot profile and ranks';
+  $('#sub').textContent = tab === 'home' ? 'Your latest flight and career progress' : tab === 'logbook' ? `${fl.length} sectors · ${T.block.toFixed(1)} block hours` : tab === 'stats' ? 'Trends across your flying' : tab === 'eco' ? 'Flaps 3 landings, one-engine taxi, fuel and CO₂' : tab === 'admin' ? 'All pilots, logbooks and ranks' : 'Connection, pilot profile and ranks';
   $('#src').innerHTML = S.useDemo ? '<span class="pill amber">DEMO DATA</span>' : `<span class="pill green">VAMSYS</span><small>${S.lastSync ? 'Synced ' + new Date(S.lastSync).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Not synced yet'}</small>`;
-  $('#banner').innerHTML = S.useDemo && !S.hideBanner && tab !== 'setup' ? `<div class="demo"><span>You're viewing <b>demo data</b>. Connect VAMSYS to see your real flights.</span><a class="btn small primary" href="#setup">Connect</a><button class="icon" data-act="hideBanner" aria-label="Dismiss">${I.x}</button></div>` : '';
+  $('#banner').innerHTML = S.useDemo && !S.hideBanner && tab !== 'setup' && tab !== 'admin' ? `<div class="demo"><span>You're viewing <b>demo data</b>. Connect VAMSYS to see your real flights.</span><a class="btn small primary" href="#setup">Connect</a><button class="icon" data-act="hideBanner" aria-label="Dismiss">${I.x}</button></div>` : '';
   $('#hdrSync').classList.toggle('spin', syncing);
-  $('#page').innerHTML = `<div class="view">${({ home: () => home(fl, T, total), logbook: logbook, stats: () => stats(fl), eco: () => ecoView(fl), setup: settings })[tab](fl)}</div>`;
+  $('#page').innerHTML = `<div class="view">${({ home: () => home(fl, T, total), logbook: logbook, stats: () => stats(fl), eco: () => ecoView(fl), admin: adminView, setup: settings })[tab](fl)}</div>`;
   if (tab === 'logbook') logRows();
+  if (tab === 'admin' && adm.probed && !adm.busy && adm.sub === 'pilots' && !adm.pid && (adm.authed || !adm.live)) adminRows();
 }
 
 /* ---------- home ---------- */
@@ -179,14 +185,15 @@ function settings() {
   <div><h3>Pilot</h3><div class="card form"><label>Name<input data-pilot="name" value="${esc(S.pilot.name)}"></label><label>Pilot ID<input data-pilot="id" value="${esc(S.pilot.id)}"></label>
     <label>Hours before this logbook<input id="prior" type="number" inputmode="decimal" step="0.1" value="${S.priorHours}"></label>
     <label>CO₂ per kg of fuel (for emissions estimate)<input id="ecof" type="number" inputmode="decimal" step="0.01" value="${S.ecoFactor}"></label></div>
-  <h3>Rank thresholds (hours)</h3><div class="card form">${S.ranks.map((r, i) => `<label>${esc(r.name)}<input type="number" inputmode="numeric" data-rank="${i}" value="${r.hours}"></label>`).join('')}<p class="muted small">Defaults are placeholders — set your airline's real requirements.</p></div></div></div>`;
+  <h3>Rank thresholds (hours)</h3><div class="card form">${S.ranks.map((r, i) => `<label>${esc(r.name)}<input type="number" inputmode="numeric" data-rank="${i}" value="${r.hours}"></label>`).join('')}<p class="muted small">Defaults are placeholders — set your airline's real requirements.</p></div>
+    <a class="btn" href="#admin">${I.shield}<span>Admin panel</span></a></div></div>`;
 }
 
 /* ---------- sector sheet ---------- */
 function sheet(id) {
-  const fl = flights(), i = fl.findIndex(f => f.id === id); if (i < 0) return;
+  const fl = ctxFlights || flights(), i = fl.findIndex(f => f.id === id); if (i < 0) return;
   openId = id; const f = fl[i];
-  $('#modal-root').innerHTML = `<div class="ov" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Sector report"><div class="shTop"><button class="icon" data-nav="${i + 1}" ${i + 1 >= fl.length ? 'disabled' : ''} aria-label="Older sector">${I.left}</button><span class="muted">${i + 1} of ${fl.length}</span><button class="icon" data-nav="${i - 1}" ${i === 0 ? 'disabled' : ''} aria-label="Newer sector">${I.right}</button><span class="sp"></span><button class="icon" data-act="close" aria-label="Close">${I.x}</button></div>${leg(f, false)}${ecoControls(f)}</div></div>`;
+  $('#modal-root').innerHTML = `<div class="ov" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Sector report"><div class="shTop"><button class="icon" data-nav="${i + 1}" ${i + 1 >= fl.length ? 'disabled' : ''} aria-label="Older sector">${I.left}</button><span class="muted">${i + 1} of ${fl.length}</span><button class="icon" data-nav="${i - 1}" ${i === 0 ? 'disabled' : ''} aria-label="Newer sector">${I.right}</button><span class="sp"></span><button class="icon" data-act="close" aria-label="Close">${I.x}</button></div>${leg(f, false)}${ctxFlights ? '' : ecoControls(f)}</div></div>`;
   $('.sheet .icon:last-child').focus();
 }
 const closeSheet = () => { $('#modal-root').innerHTML = ''; openId = null; };
@@ -212,23 +219,26 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (d.eco) { const [k, v] = d.eco.split(':'), id = openId, f = flights().find(x => x.id === id); if (!f) return; const cur = ecoOf(f, S.eco), o = S.eco[id] = { ...(S.eco[id] || {}) };
     if (k === 'flap') o.flap = cur.flap === v ? null : v; else o[k] = !cur[k]; save(); paint(); return sheet(id); }
-  if (d.id) return sheet(d.id);
-  if (d.nav !== undefined) return sheet(flights()[+d.nav]?.id);
+  if (d.id) { ctxFlights = tab === 'admin' ? (adm.pilots.find(x => x.id === adm.pid)?.flights.slice().sort((a, b) => ms(b.out || b.date) - ms(a.out || a.date)) || null) : null; return sheet(d.id); }
+  if (d.nav !== undefined) return sheet((ctxFlights || flights())[+d.nav]?.id);
   if (d.chip) { chip = d.chip; document.querySelectorAll('[data-chip]').forEach(b => b.classList.toggle('on', b.dataset.chip === chip)); return logRows(); }
   if (d.sort) { sort = { k: d.sort, dir: sort.k === d.sort ? -sort.dir : (d.sort === 'date' ? -1 : 1) }; return logRows(); }
   if (d.act === 'close') { if (e.target === t || t.matches('button')) closeSheet(); return; }
   if (d.act === 'csv') return csv();
+  if (d.act?.startsWith('adm')) return adminAct(d, t);
   if (d.act === 'sync' || t.id === 'hdrSync') return doSync();
   if (d.act === 'hideBanner') { S.hideBanner = true; save(); return paint(); }
   if (d.act === 'clear') { filter = ''; chip = 'all'; return paint(); }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && openId) closeSheet();
-  if (openId && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const fl = flights(), i = fl.findIndex(f => f.id === openId), j = i + (e.key === 'ArrowLeft' ? 1 : -1); if (fl[j]) sheet(fl[j].id); }
+  if (openId && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const fl = ctxFlights || flights(), i = fl.findIndex(f => f.id === openId), j = i + (e.key === 'ArrowLeft' ? 1 : -1); if (fl[j]) sheet(fl[j].id); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-id]')) { e.preventDefault(); sheet(e.target.dataset.id); }
 });
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.id === 'admq') { adm.q = t.value; return adminRows(); }
+  if (t.dataset.arank) { const [i, k] = t.dataset.arank.split(':'); adm.ranks[+i][k] = k === 'hours' ? Number(t.value) || 0 : t.value; if (!adm.live) syncDemoRanks(); return; }
   if (t.id === 'q') { filter = t.value; return logRows(); }
   if (t.dataset.cfg) S.cfg[t.dataset.cfg] = t.value.trim();
   if (t.dataset.pilot) S.pilot[t.dataset.pilot] = t.value;
@@ -239,4 +249,86 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'demo') { S.useDemo = e.target.checked; save(); paint(); } if (e.target.dataset.cfg === 'token') paint(); });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (ROUTES[h] && h !== tab) { tab = h; closeSheet(); paint(); $('#page').scrollTop = 0; } });
+
+/* ---------- admin ---------- */
+const statsOf = p => { const T = totals(p.flights), hours = p.flights.length ? T.block + (p.prior || 0) : (p.apiHours ?? 0) + (p.prior || 0); const last = p.flights.slice().sort((a, b) => ms(b.out || b.date) - ms(a.out || a.date))[0]; return { T, hours, rank: rankProgress(hours, adm.ranks.length ? adm.ranks : S.ranks).cur.name, last }; };
+const syncDemoRanks = () => { S.ranks = adm.ranks.map(({ name, hours }) => ({ name, hours })); save(); };
+async function adminInit() {
+  adm.busy = true; const pr = await AD.probe(); adm.live = pr.live; adm.authed = pr.authed; adm.configured = pr.configured;
+  if (!pr.live) { adm.pilots = AD.demoPilots(); adm.ranks = S.ranks.map(r => ({ ...r })); adm.authed = false; }
+  adm.probed = true; adm.busy = false; if (pr.live && pr.authed) await adminLoad(); else paint();
+}
+async function adminLoad() {
+  adm.busy = true; adm.err = ''; paint();
+  try { const d = await AD.loadLive(); adm.pilots = d.pilots; adm.ranks = d.ranks.sort((a, b) => a.hours - b.hours); adm.authed = true; }
+  catch (e) { adm.err = e.status === 401 ? 'Session expired — sign in again.' : 'Could not load VAMSYS data: ' + e.message; if (e.status === 401) adm.authed = false; }
+  adm.busy = false; paint();
+}
+function adminView() {
+  if (!adm.probed) return '<div class="card empty">' + I.shield + '<h3>Checking admin access…</h3></div>';
+  if (adm.live && !adm.authed) return `<div class="card login">${I.shield}<h3>Admin sign-in</h3><p class="muted">Sign in to see every pilot's logbook and manage ranks.</p>
+    ${adm.configured ? `<form data-form="admLogin"><label>Password<input id="admpw" type="password" autocomplete="current-password" required></label><button class="btn primary" type="submit">Sign in</button></form>` : '<p class="bad">Admin sign-in is not configured on the server (set ADMIN_PASSWORD and SESSION_SECRET).</p>'}
+    ${adm.err ? `<p class="bad">${esc(adm.err)}</p>` : ''}</div>`;
+  const demo = !adm.live;
+  const bar = `${demo ? '<div class="demo"><span><b>Preview only.</b> The admin backend isn\'t connected, so these are demo pilots. Deploy with the <code>/api</code> functions and VAMSYS credentials to see real data.</span></div>' : ''}${adm.err ? `<div class="demo"><span>${esc(adm.err)}</span></div>` : ''}
+    <div class="tools"><div class="seg2" role="tablist">${[['overview', 'Overview'], ['pilots', 'Pilots'], ['ranks', 'Ranks']].map(([k, l]) => `<button data-act="admSub" data-k="${k}" class="${adm.sub === k && !adm.pid ? 'on' : ''}">${l}</button>`).join('')}</div><span class="sp"></span>
+    ${adm.live ? `<button class="btn" data-act="admRefresh">${I.sync}<span>Refresh</span></button><button class="btn" data-act="admLogout">Sign out</button>` : ''}</div>`;
+  if (adm.busy) return bar + '<div class="card empty"><h3>Loading pilots…</h3></div>';
+  if (adm.pid) return bar + adminPilot();
+  return bar + ({ overview: adminOverview, pilots: adminPilots, ranks: adminRanks })[adm.sub]();
+}
+function adminOverview() {
+  const rows = adm.pilots.map(p => ({ p, ...statsOf(p) })), all = adm.pilots.flatMap(p => p.flights), T = totals(all);
+  const hard = all.filter(f => f.landingRate != null && f.landingRate <= -600).length, E = ecoTotals(all, S.eco, S.ecoFactor);
+  const tile = (l, v, c = '') => `<div class="card stat"><div class="lbl">${l}</div><div class="big2 ${c}">${v}</div></div>`;
+  const top = rows.slice().sort((a, b) => b.hours - a.hours).slice(0, 5);
+  return `<div class="grid4">${tile('Pilots', adm.pilots.length)}${tile('Total hours', rows.reduce((a, r) => a + r.hours, 0).toFixed(0))}${tile('Sectors', T.n)}${tile('Hard landings', hard, hard ? 'bad' : 'good')}</div>
+  <div class="two"><div><h3>Most hours</h3><div class="list">${top.map(r => `<button class="item" data-act="admPilot" data-id2="${esc(r.p.id)}"><div><b>${esc(r.p.name)}</b><small>${esc(r.p.callsign)} · ${esc(r.rank)}</small></div><div class="mid"></div><div class="r"><b>${r.hours.toFixed(1)} h</b><span class="pill">${r.T.n} sectors</span></div></button>`).join('')}</div></div>
+  <div><h3>Fleet landing quality</h3><div class="card"><div class="lbl">Average landing rate</div><div class="big2 ${lrClass(T.avgLr)}">${T.avgLr ?? '—'}</div></div>${S.useDemo || adm.live ? '' : ''}<div class="card"><div class="lbl">Eco (logged by pilots on this device)</div><div class="big2">${kg(E.fuel)} kg fuel saved</div><small class="muted">Flap and OET data is logged per pilot in INDILOG, so org-wide totals need a shared store.</small></div></div></div>`;
+}
+function adminPilots() {
+  const q = adm.q.toLowerCase();
+  return `<div class="tools"><label class="search">${I.search}<input id="admq" type="search" placeholder="Search pilot name or ID…" value="${esc(adm.q)}"></label></div><div id="admRows"></div>`;
+}
+function adminRows() {
+  const q = adm.q.toLowerCase(), rows = adm.pilots.map(p => ({ p, ...statsOf(p) })).filter(r => !q || (r.p.name + ' ' + r.p.callsign).toLowerCase().includes(q)).sort((a, b) => b.hours - a.hours);
+  $('#admRows').innerHTML = rows.length ? `<div class="card nopad tbl"><table><thead><tr><th><button>Pilot</button></th><th><button>ID</button></th><th><button>Rank</button></th><th><button>Hours</button></th><th><button>Sectors</button></th><th><button>Avg LR</button></th><th><button>Last flight</button></th></tr></thead><tbody>${rows.map(r => `<tr tabindex="0" data-act="admPilot" data-id2="${esc(r.p.id)}"><td><b>${esc(r.p.name)}</b></td><td>${esc(r.p.callsign)}</td><td>${esc(r.rank)}</td><td>${r.hours.toFixed(1)}</td><td>${r.T.n}</td><td class="${lrClass(r.T.avgLr)}">${r.T.avgLr ?? '—'}</td><td>${r.last ? dmy(r.last.out || r.last.date) + ' · ' + esc(r.last.dep) + '–' + esc(r.last.arr) : '—'}</td></tr>`).join('')}</tbody></table></div>` : `<div class="card empty">${I.search}<h3>No pilots found</h3></div>`;
+}
+function adminPilot() {
+  const p = adm.pilots.find(x => x.id === adm.pid); if (!p) return '';
+  const st = statsOf(p), fl = p.flights.slice().sort((a, b) => ms(b.out || b.date) - ms(a.out || a.date)), P = rankProgress(st.hours, adm.ranks.length ? adm.ranks : S.ranks);
+  return `<button class="btn ghost small" data-act="admBack">${I.left}<span>All pilots</span></button>
+  <div class="card ecoHero" style="grid-template-columns:2fr 1fr 1fr 1fr"><div><div class="lbl">${esc(p.callsign)}</div><div class="huge" style="font-size:30px">${esc(p.name)}</div><div class="muted">${esc(st.rank)}${P.next ? ` · ${P.remaining.toFixed(1)} h to ${esc(P.next.name)}` : ''}</div></div>
+   <div><div class="lbl">Hours</div><div class="huge">${st.hours.toFixed(1)}</div></div><div><div class="lbl">Sectors</div><div class="huge">${st.T.n}</div></div><div><div class="lbl">Avg landing</div><div class="huge ${lrClass(st.T.avgLr)}">${st.T.avgLr ?? '—'}</div></div></div>
+  ${fl.length ? `<h3>Last leg</h3>${leg(fl[0])}` : ''}<h3>Logbook</h3>
+  <div class="card nopad tbl"><table><thead><tr>${['Date', 'Flight', 'From', 'To', 'Type', 'Out', 'In', 'Block', 'LR'].map(c => `<th><button>${c}</button></th>`).join('')}</tr></thead><tbody>${fl.map(f => `<tr tabindex="0" data-id="${esc(f.id)}"><td>${dmy(f.out || f.date)}</td><td>${esc(f.flightNo)}</td><td><b>${esc(f.dep)}</b></td><td><b>${esc(f.arr)}</b></td><td>${esc(f.aircraft)}</td><td>${hhmm(f.out)}</td><td>${hhmm(f.in)}</td><td>${hm(blockMin(f))}</td><td class="${lrClass(f.landingRate)}">${f.landingRate ?? '—'}</td></tr>`).join('') || '<tr><td colspan=9 class="muted">No sectors</td></tr>'}</tbody></table></div>`;
+}
+function adminRanks() {
+  const r = adm.ranks;
+  return `<div class="two"><div><h3>Rank ladder (hours)</h3><div class="card form">${r.map((x, i) => `<div class="rrow"><input data-arank="${i}:name" value="${esc(x.name)}" aria-label="Rank name"><input data-arank="${i}:hours" type="number" inputmode="numeric" min="0" value="${x.hours}" aria-label="Hours required">
+    ${adm.live ? `<button class="btn small" data-act="admRankSave" data-i="${i}">Save</button>` : ''}<button class="icon" data-act="admRankDel" data-i="${i}" aria-label="Delete rank">${I.trash}</button></div>`).join('') || '<p class="muted">No ranks yet.</p>'}</div></div>
+  <div><h3>Add a rank</h3><div class="card form"><label>Rank name<input id="nrName" placeholder="e.g. Training Captain"></label><label>Hours required<input id="nrHours" type="number" inputmode="numeric" min="0" value="0"></label><button class="btn primary" data-act="admRankAdd">${I.plus}<span>Add rank</span></button>
+   <p class="muted small">${adm.live ? 'Changes are written to VAMSYS through the server. Field names are unverified — if a save fails, the error from VAMSYS is shown.' : 'Preview: changes apply to this browser\'s rank ladder only.'}</p></div></div></div>`;
+}
+async function adminAct(d, el) {
+  const a = d.act;
+  if (a === 'admSub') { adm.sub = d.k; adm.pid = null; return paint(); }
+  if (a === 'admPilot') { adm.pid = d.id2; paint(); $('#page').scrollTop = 0; return; }
+  if (a === 'admBack') { adm.pid = null; return paint(); }
+  if (a === 'admRefresh') return adminLoad();
+  if (a === 'admLogout') { await AD.logout(); adm.authed = false; adm.pilots = []; return paint(); }
+  const fail = e => { adm.err = e.message; toast('Failed — ' + e.message.slice(0, 70)); paint(); };
+  if (a === 'admRankAdd') { const name = $('#nrName').value.trim(), hours = Number($('#nrHours').value) || 0; if (!name) return toast('Enter a rank name');
+    if (adm.live) { try { await AD.createRank({ name, hours }); toast('Rank added'); return adminLoad(); } catch (e) { return fail(e); } }
+    adm.ranks.push({ name, hours }); adm.ranks.sort((x, y) => x.hours - y.hours); syncDemoRanks(); toast('Rank added (preview)'); return paint(); }
+  if (a === 'admRankSave') { try { await AD.updateRank(adm.ranks[+d.i]); toast('Rank saved'); return adminLoad(); } catch (e) { return fail(e); } }
+  if (a === 'admRankDel') { const r = adm.ranks[+d.i]; if (!confirm(`Delete rank "${r.name}"?`)) return;
+    if (adm.live) { try { await AD.deleteRank(r); toast('Rank deleted'); return adminLoad(); } catch (e) { return fail(e); } }
+    adm.ranks.splice(+d.i, 1); syncDemoRanks(); return paint(); }
+}
+document.addEventListener('submit', async e => {
+  if (e.target.dataset.form !== 'admLogin') return; e.preventDefault();
+  adm.err = ''; try { await AD.login($('#admpw').value); adm.authed = true; await adminLoad(); } catch (err) { adm.err = err.status === 401 ? 'Wrong password' : err.message; paint(); }
+});
+AD.loadPublicRanks().then(r => { if (r) { S.ranks = r; save(); paint(); } });
 shell();

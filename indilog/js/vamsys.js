@@ -3,7 +3,7 @@
 // Settings → Test connection and adjust. Browsers may block cross-origin calls (CORS); if so, set a proxy prefix.
 export const DEFAULT_CFG = { baseUrl: 'https://vamsys.io/api/v3', pirepsPath: '/pilot/pireps', profilePath: '/pilot/profile', token: '', proxy: '' };
 
-const pick = (o, paths) => { for (const p of paths) { let v = o; for (const k of p.split('.')) { v = v == null ? undefined : v[k]; } if (v !== undefined && v !== null && v !== '') return v; } };
+export const pick = (o, paths) => { for (const p of paths) { let v = o; for (const k of p.split('.')) { v = v == null ? undefined : v[k]; } if (v !== undefined && v !== null && v !== '') return v; } };
 const iso = v => { if (v == null) return null; const d = new Date(typeof v === 'number' && v < 1e12 ? v * 1000 : v); return isNaN(d) ? null : d.toISOString(); };
 
 export function mapPirep(p, i) {
@@ -26,6 +26,7 @@ export function mapPirep(p, i) {
     landingRate: isFinite(lr) ? Math.round(lr) : null,
     distNm: Number(pick(p, ['distance', 'distance_nm', 'flight_distance'])) || null,
     fuelKg: Number(pick(p, ['fuel_used', 'fuel_burn', 'fuel_used_kg'])) || null,
+    pilotId: String(pick(p, ['pilot_id', 'pilot.id', 'user_id']) ?? ''),
     source: 'vamsys',
   };
 }
