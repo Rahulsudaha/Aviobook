@@ -20,7 +20,7 @@ export function demoFlights() {
     const inn = on + (6 + Math.floor(rnd() * 8)) * 60e3;
     out.push({ id: 'demo' + i, date: new Date(outT).toISOString().slice(0, 10), flightNo: '6E' + (200 + Math.floor(rnd() * 900)),
       dep, arr, aircraft: ac || 'A320', reg, out: new Date(outT).toISOString(), off: new Date(off).toISOString(), on: new Date(on).toISOString(), in: new Date(inn).toISOString(),
-      landingRate: -Math.round(90 + rnd() * rnd() * 620), distNm: dist, fuelKg: Math.round(dist * 3.1 + 600), source: 'demo' });
+      landingRate: -Math.round(90 + rnd() * rnd() * 620), distNm: dist, fuelKg: Math.round(dist * 3.1 + 600), flap: rnd() < 0.6 ? 'F3' : 'FULL', oetOut: rnd() < 0.5, oetIn: rnd() < 0.65, source: 'demo' });
   }
   return out;
 }
